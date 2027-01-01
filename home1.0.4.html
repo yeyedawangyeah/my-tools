@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<!--
+  应用名称：家里有什么 | 版本：v1.0.4 | 更新：2026-05-03
+  说明：纯浅色锁定；无底部抽屉；自由深度目录树；多标签重合交集筛选；
+       单件移动/换用途(按段接力拆分份数与金额+提前避雷不重复记账)；
+       成箱/单瓶旧货补录；图片引用计数；独立搜索框；日均跨月摊销；TXT导出；全量搬家
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>家里有什么 v1.0.4</title>
+<style>
+:root{
+  --bg:#f4f3ef; --card:#ffffff; --soft:#ebe9e2; --ink:#1f2328; --ink-2:#555a62;
+  --faint:#8b9098; --line:#e4e1d8; --primary:#356859; --primary-ink:#ffffff; --primary-soft:#e4efe9;
+  --warn:#9e6b20; --warn-soft:#fbf0da; --orange:#c7541c; --orange-soft:#fdeae0;
+  --danger:#c62828; --danger-soft:#fde8e8; --fs:15px;
+  --ff:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color-scheme:only light;
+}
+[data-theme="pure"]{--bg:#f5f6f8;--card:#fff;--soft:#eceef2;--ink:#181b20;--ink-2:#525866;--faint:#8a909e;--line:#e5e7ec;--primary:#2557d6;--primary-soft:#e8eefc}
+[data-theme="mist"]{--bg:#ebeff2;--card:#fafbfc;--soft:#dfe5e9;--ink:#1e252b;--ink-2:#4f5961;--faint:#7d8790;--line:#d5dde3;--primary:#3f5866;--primary-soft:#e0e8ec}
+[data-theme="celadon"]{--bg:#edf2ef;--card:#fff;--soft:#e0eae4;--ink:#1c2823;--ink-2:#4b5d55;--faint:#7e8e86;--line:#d4e0d9;--primary:#2b6659;--primary-soft:#dff0ea}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--ff);font-size:var(--fs);line-height:1.55;min-height:100vh}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font-family:inherit;color:inherit}
+svg.ico{width:1.12em;height:1.12em;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-0.18em;flex:none}
+
+#topbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:12px 15px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top-left{display:flex;align-items:baseline;gap:8px;min-width:0}
+#viewTitle{font-size:calc(var(--fs)*1.38);font-weight:700}
+.top-sub{font-size:calc(var(--fs)*0.82);color:var(--faint)}
+.top-plus{height:38px;padding:0 14px;border-radius:12px;border:0;background:var(--primary);color:var(--primary-ink);font-size:calc(var(--fs)*0.9);font-weight:600;display:inline-flex;align-items:center;gap:5px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+
+main{max-width:600px;margin:0 auto;padding:2px 14px 24px}
+
+#tabbar{position:fixed;bottom:0;left:0;right:0;z-index:35;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+#tabbar button{flex:1;border:0;background:none;padding:9px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:calc(var(--fs)*0.76);color:var(--faint);cursor:pointer;position:relative}
+#tabbar button.on{color:var(--primary);font-weight:600}
+#tabbar .tbadge{position:absolute;top:5px;left:56%;background:var(--danger);color:#fff;font-size:11px;line-height:1;padding:2px 5px;border-radius:999px;font-weight:600}
+
+.card{background:var(--card);border-radius:16px;padding:14px 15px;margin-bottom:11px;box-shadow:0 1px 4px rgba(20,24,28,.04)}
+.soft-box{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:calc(var(--fs)*0.85);color:var(--ink-2)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px}
+.sec-title{font-size:calc(var(--fs)*1.02);font-weight:700}
+.sub{font-size:calc(var(--fs)*0.81);color:var(--faint)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.search-wrap{position:sticky;top:60px;z-index:25;background:var(--bg);padding:2px 0 10px}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:0 13px;min-height:44px;box-shadow:0 1px 5px rgba(20,24,28,.05)}
+.search-box input{flex:1;border:0;background:none;outline:none;font-size:calc(var(--fs)*0.95);min-width:0;padding:9px 0}
+.search-clr{border:0;background:var(--soft);color:var(--ink-2);border-radius:999px;width:22px;height:22px;font-size:12px;cursor:pointer;display:none;align-items:center;justify-content:center}
+
+.alert-strip{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.alert-pill{flex:1;min-width:140px;border-radius:13px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--fs)*0.85);font-weight:600;cursor:pointer}
+.alert-pill.warn{background:var(--orange-soft);color:var(--orange)}
+.alert-pill.danger{background:var(--danger-soft);color:var(--danger)}
+.alert-pill.active{box-shadow:inset 0 0 0 1.5px currentColor}
+
+.tree-node{background:var(--card);border-radius:15px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(20,24,28,.04)}
+.node-row{padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+.node-main{flex:1;min-width:0}
+.node-title{font-size:calc(var(--fs)*1.02);font-weight:700}
+.node-meta{font-size:calc(var(--fs)*0.8);color:var(--faint);margin-top:2px}
+.node-exp-btn{border:0;background:var(--soft);color:var(--ink-2);width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.node-children{background:var(--bg);padding:7px 9px 9px 14px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)}
+.sub-row{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+.sub-row.add-row{background:transparent;border:1.5px dashed var(--line);color:var(--primary);justify-content:center;font-weight:600;gap:5px;padding:10px}
+.dot-urg{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--danger);margin-left:6px;vertical-align:middle}
+
+.crumb-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:9px;font-size:calc(var(--fs)*0.84);color:var(--faint)}
+.crumb-btn{border:0;background:var(--card);color:var(--ink-2);border-radius:9px;padding:5px 10px;font-size:calc(var(--fs)*0.83);font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(20,24,28,.04)}
+.crumb-btn.cur{background:var(--primary-soft);color:var(--primary)}
+
+.item-row{background:var(--card);border-radius:15px;padding:12px 13px;margin-bottom:9px;box-shadow:0 1px 4px rgba(20,24,28,.04);display:flex;gap:11px;align-items:flex-start;cursor:pointer}
+.thumb{position:relative;width:58px;height:58px;border-radius:11px;overflow:hidden;background:var(--soft);flex:none}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb-n{position:absolute;right:3px;bottom:3px;background:rgba(20,24,28,.72);color:#fff;font-size:10px;padding:1px 5px;border-radius:6px;line-height:1.2}
+.item-body{flex:1;min-width:0}
+.item-name{font-size:calc(var(--fs)*0.99);font-weight:700;word-break:break-word}
+.item-meta{font-size:calc(var(--fs)*0.81);color:var(--ink-2);margin-top:3px;line-height:1.45}
+.item-actions{display:flex;flex-direction:column;gap:5px;flex:none;align-items:flex-end}
+
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:7px;font-size:calc(var(--fs)*0.74);font-weight:600;white-space:nowrap}
+.b-safe{background:var(--soft);color:var(--ink-2)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-orange{background:var(--orange-soft);color:var(--orange)}
+.b-danger{background:var(--danger);color:#fff}
+.b-use{background:var(--primary-soft);color:var(--primary)}
+.b-tag{background:var(--soft);color:var(--ink-2);font-weight:500}
+
+.btn{border:0;background:var(--soft);color:var(--ink);border-radius:11px;padding:9px 14px;font-size:calc(var(--fs)*0.88);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;min-height:40px}
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn.outline{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{padding:5px 10px;min-height:30px;font-size:calc(var(--fs)*0.79);border-radius:9px}
+.btn.block{width:100%}
+.pill{border:0;background:var(--card);color:var(--ink-2);border-radius:999px;padding:6px 13px;font-size:calc(var(--fs)*0.84);cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 1px 3px rgba(20,24,28,.05)}
+.pill.on{background:var(--primary);color:var(--primary-ink);font-weight:600}
+.pill.soft.on{background:var(--primary-soft);color:var(--primary)}
+
+.switch{position:relative;width:48px;height:28px;border-radius:999px;background:#cfd3da;border:0;cursor:pointer;transition:background .18s;flex:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+.switch.on{background:var(--primary)}
+.switch.on::after{transform:translateX(20px)}
+
+.field{margin-bottom:13px}
+.field>label{display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--fs)*0.83);color:var(--ink-2);font-weight:600;margin-bottom:6px;gap:6px;flex-wrap:wrap}
+.inp,select,textarea{width:100%;border:0;border-radius:12px;padding:10px 12px;font-size:calc(var(--fs)*0.94);background:var(--soft);min-height:42px;outline:none}
+.inp:focus,select:focus,textarea:focus{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--primary)}
+textarea{min-height:78px;resize:vertical}
+.chip-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:0;background:var(--soft);color:var(--ink-2);border-radius:999px;padding:6px 12px;font-size:calc(var(--fs)*0.82);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.chip.on{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.chip.red.on{background:var(--danger-soft);color:var(--danger)}
+
+#modalRoot{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+#modalRoot.open{display:flex}
+.modal-mask{position:absolute;inset:0;background:rgba(18,22,26,.42);backdrop-filter:blur(2px)}
+.modal-card{position:relative;z-index:1;width:100%;max-width:520px;max-height:82vh;background:var(--card);border-radius:20px;display:flex;flex-direction:column;box-shadow:0 16px 42px rgba(0,0,0,.18);overflow:hidden}
+.modal-head{padding:14px 16px 11px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.modal-head h3{font-size:calc(var(--fs)*1.06);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal-body{padding:14px 16px;overflow-y:auto;flex:1}
+.modal-foot{padding:11px 16px;border-top:1px solid var(--line);background:var(--card);display:flex;gap:8px;flex:none}
+
+#pageOverlay{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column}
+#pageOverlay.open{display:flex}
+.ov-head{background:var(--bg);padding:12px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:600px;width:100%;margin:0 auto}
+.ov-body{flex:1;overflow-y:auto;padding:12px 14px 28px;max-width:600px;width:100%;margin:0 auto}
+
+.photo-strip{display:flex;gap:8px;overflow-x:auto;padding:3px 0}
+.photo-item{position:relative;width:76px;height:76px;border-radius:11px;overflow:hidden;flex:none;background:var(--soft)}
+.photo-item img{width:100%;height:100%;object-fit:contain}
+.photo-del{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+#galleryModal{position:fixed;inset:0;z-index:200;background:rgba(14,16,18,.95);display:none;flex-direction:column}
+#galleryModal.open{display:flex}
+.gal-top{padding:14px 16px;color:#fff;display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.gal-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;align-items:center}
+.gal-slide{width:100vw;height:100%;flex:none;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:16px}
+.gal-slide img{max-width:100%;max-height:82vh;object-fit:contain;border-radius:8px}
+
+.crop-stage{position:relative;width:100%;height:280px;background:#1e2022;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center}
+.crop-stage img{max-width:100%;max-height:100%;pointer-events:none}
+.crop-box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.48);cursor:move;touch-action:none}
+.crop-handle{position:absolute;right:-8px;bottom:-8px;width:22px;height:22px;border-radius:50%;background:var(--primary);border:2px solid #fff;cursor:nwse-resize}
+
+.red-warn{background:var(--danger-soft);border-radius:14px;padding:12px 14px;margin-bottom:10px;color:var(--danger)}
+.red-warn-t{font-weight:700;font-size:calc(var(--fs)*0.96);display:flex;align-items:center;gap:6px}
+.red-warn-m{font-size:calc(var(--fs)*0.85);margin-top:4px;font-weight:600;line-height:1.5}
+.blacklist-foot{background:var(--soft);border-radius:13px;padding:11px 13px;margin-top:10px;font-size:calc(var(--fs)*0.84);color:var(--ink-2)}
+
+.ledger-hero{background:linear-gradient(135deg,var(--card),var(--primary-soft));border-radius:18px;padding:15px 16px;margin-bottom:11px;box-shadow:0 2px 8px rgba(20,24,28,.05)}
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.kpi-cell{background:var(--card);border-radius:13px;padding:11px 12px}
+.kpi-lbl{font-size:calc(var(--fs)*0.77);color:var(--faint)}
+.kpi-val{font-size:calc(var(--fs)*1.24);font-weight:700;margin-top:2px}
+.kpi-diff{font-size:calc(var(--fs)*0.76);margin-top:2px}
+.bar-track{height:7px;background:var(--soft);border-radius:999px;overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;border-radius:999px;background:var(--primary)}
+.bar-fill.danger{background:var(--danger)}
+
+.model-opt{background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
+.model-opt.on{background:var(--primary-soft);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.model-full{font-size:calc(var(--fs)*0.84);font-weight:600;word-break:break-all;white-space:normal;line-height:1.4}
+
+details.fold{background:var(--card);border-radius:14px;padding:10px 13px;margin-bottom:10px;box-shadow:0 1px 4px rgba(20,24,28,.03)}
+details.fold>summary{cursor:pointer;font-size:calc(var(--fs)*0.88);font-weight:600;color:var(--ink-2);list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.fold>summary::-webkit-details-marker{display:none}
+.empty{text-align:center;padding:34px 16px;color:var(--faint);font-size:calc(var(--fs)*0.9)}
+.ver-card{background:linear-gradient(135deg,var(--primary-soft),var(--card));border-radius:16px;padding:14px 15px;margin-bottom:12px}
+.ver-pill{display:inline-block;background:var(--primary);color:var(--primary-ink);font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:7px}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:300;background:rgba(28,32,36,.92);color:#fff;padding:9px 18px;border-radius:999px;font-size:calc(var(--fs)*0.85);display:none;max-width:84vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div class="top-left"><h1 id="viewTitle">库房</h1><span class="top-sub" id="viewSub"></span></div>
+  <div id="topRight"></div>
+</div>
+<main id="view"></main>
+<nav id="tabbar">
+  <button data-tab="inventory" class="on"><span id="icoNavInv"></span><span>库房</span></button>
+  <button data-tab="shopping"><span id="icoNavShop"></span><span>清单</span><span class="tbadge" id="shopBadge" style="display:none">0</span></button>
+  <button data-tab="ledger"><span id="icoNavLed"></span><span>账本</span></button>
+  <button data-tab="settings"><span id="icoNavSet"></span><span>设置</span></button>
+</nav>
+
+<div id="pageOverlay">
+  <div class="ov-head">
+    <button class="btn sm outline" id="ovBack">← 返回</button>
+    <strong id="ovTitle" style="font-size:calc(var(--fs)*1.05)"></strong>
+    <button class="btn sm primary" id="ovSave">保存</button>
+  </div>
+  <div class="ov-body" id="ovBody"></div>
+</div>
+
+<div id="modalRoot">
+  <div class="modal-mask" id="modalMask"></div>
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="modalTitle"></h3><button class="btn sm" id="modalClose">关闭</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div id="galleryModal">
+  <div class="gal-top"><span id="galCounter">1 / 1</span><button class="btn sm" id="galClose">关闭</button></div>
+  <div class="gal-track" id="galTrack"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+var APP_NAME='家里有什么',APP_VER='v1.0.4',APP_DATE='2026-05-03';
+var DATA_KEY='jiayou_data_v104',LEGACY_KEYS=['jiayou_data_v103','jiayou_data_v102','jiayou_data_v101','jiayou_data_v100','jiayou_shenme_v1'],IDB_NAME='jiayou_media_v104';
+
+var ICO={
+  plus:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  search:'<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  shelf:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+  bag:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>',
+  chart:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 4 5-6"/></svg>',
+  gear:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.4 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+  cam:'<svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  spark:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>',
+  chev:'<svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+  warn:'<svg class="ico" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
+  pin:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 22s7-7.4 7-12.5a7 7 0 1 0-14 0C5 14.6 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  sort:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M11 18h2"/></svg>'
+};
+
+var PROVIDER_PRESETS=[
+  {id:'deepseek',name:'DeepSeek',base:'https://api.deepseek.com/v1'},
+  {id:'qwen',name:'通义千问',base:'https://dashscope.aliyuncs.com/compatible-mode/v1'},
+  {id:'zhipu',name:'智谱 GLM',base:'https://open.bigmodel.cn/api/paas/v4'},
+  {id:'kimi',name:'Kimi (Moonshot)',base:'https://api.moonshot.cn/v1'},
+  {id:'silicon',name:'硅基流动',base:'https://api.siliconflow.cn/v1'},
+  {id:'openai',name:'OpenAI',base:'https://api.openai.com/v1'},
+  {id:'custom',name:'自定义接口',base:''}
+];
+
+var DEFAULT_DATA={
+  version:APP_VER,
+  nodes:[
+    {id:'m_cons',parentId:null,name:'消耗品',kind:'consumable',warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_food',parentId:'m_cons',name:'食品与调味',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_wash',parentId:'m_cons',name:'洗护与清洁',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_paper',parentId:'m_cons',name:'纸品家清',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_skin',parentId:'m_cons',name:'美妆与护肤',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_med',parentId:'m_cons',name:'日常药品',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'m_dur',parentId:null,name:'耐用品',kind:'durable',warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_wear',parentId:'m_dur',name:'衣服鞋包',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_home',parentId:'m_dur',name:'家纺床品',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_elec',parentId:'m_dur',name:'厨具电器',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'m_tool',parentId:null,name:'工具与杂物',kind:'tool',warnDays:null,maxMonths:null,maxCount:null,redMsg:''},
+    {id:'c_tool',parentId:'m_tool',name:'五金与杂物',kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''}
+  ],
+  locations:[],tags:[],items:[],archive:[],shopping:[],memos:[],
+  settings:{
+    theme:'linen',fontSize:15,fontFamily:'sans',customFontName:'',
+    defaultWarnDays:30,mustBuyDays:5,autoArchiveDays:30,
+    enableCrop:false,aiEnabled:false,models:[],activeModelId:'',
+    expandedNodes:[],sortByExpiry:false
+  }
+};
+
+var DB=null,S=null,mediaCache=new Map();
+var currentTab='inventory',listTab='shop';
+var invFilter={q:'',nodeId:null,subTags:[],includeSub:false,alertType:null,pricePending:false};
+var ledgerState={range:'month',year:new Date().getFullYear(),month:new Date().getMonth()+1};
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDaysToStr(dateStr,days){
+  var d=new Date((dateStr||todayStr())+'T00:00:00');d.setDate(d.getDate()+days);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function offsetDateStr(days){return addDaysToStr(todayStr(),days);}
+function daysBetween(a,b){if(!a||!b)return null;var t1=new Date(a+'T00:00:00'),t2=new Date(b+'T00:00:00');return(isNaN(t1)||isNaN(t2))?null:Math.round((t2-t1)/864e5);}
+function daysUntil(s){return daysBetween(todayStr(),s);}
+function tsToDate(ts){if(!ts)return '';var d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function toast(msg){var el=document.getElementById('toast');el.textContent=msg;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(function(){el.style.display='none';},2300);}
+function downloadBlob(blob,fn){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;a.click();setTimeout(function(){URL.revokeObjectURL(u);},1500);}
+function fmtPortion(p){var v=Math.round((p==null?1:p)*100)/100;return v===Math.floor(v)?String(v):String(v);}
+
+function humanExpiry(dateStr){
+  var d=daysUntil(dateStr);if(d===null)return '';
+  if(d<0)return '已过期 '+Math.abs(d)+' 天';if(d===0)return '今天到期';
+  if(d<=60)return '剩 '+d+' 天';if(d>=170&&d<=190)return '剩半年';
+  if(d<360){var m=Math.round(d/30);return '剩 '+Math.min(11,Math.max(2,m))+' 个月';}
+  var yr=Math.floor(d/365),rem=Math.round((d-yr*365)/30);
+  if(rem>=12){yr++;rem=0;}
+  return rem>0?('剩 '+yr+' 年 '+rem+' 个月'):('剩 '+yr+' 年');
+}
+
+function openIDB(){
+  return new Promise(function(res){
+    if(!window.indexedDB)return res(null);
+    var r=indexedDB.open(IDB_NAME,1);
+    r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('photos'))db.createObjectStore('photos');if(!db.objectStoreNames.contains('fonts'))db.createObjectStore('fonts');};
+    r.onsuccess=function(){DB=r.result;res(DB);};r.onerror=function(){res(null);};
+  });
+}
+function idbPut(st,k,v){if(st==='photos')mediaCache.set(k,v);return new Promise(function(res){if(!DB)return res();try{var tx=DB.transaction(st,'readwrite');tx.objectStore(st).put(v,k);tx.oncomplete=res;tx.onerror=res;}catch(e){res();}});}
+function idbDel(st,k){if(st==='photos')mediaCache.delete(k);return new Promise(function(res){if(!DB)return res();try{var tx=DB.transaction(st,'readwrite');tx.objectStore(st).delete(k);tx.oncomplete=res;tx.onerror=res;}catch(e){res();}});}
+function idbGet(st,k){return new Promise(function(res){if(!DB)return res(null);try{var r=DB.transaction(st,'readonly').objectStore(st).get(k);r.onsuccess=function(){res(r.result||null);};r.onerror=function(){res(null);};}catch(e){res(null);}});}
+function idbLoadAllPhotos(){return new Promise(function(res){if(!DB)return res();try{var c=DB.transaction('photos','readonly').objectStore('photos').openCursor();c.onsuccess=function(e){var x=e.target.result;if(x){mediaCache.set(x.key,x.value);x.continue();}else res();};c.onerror=res;}catch(e){res();}});}
+function safeDeleteUnusedPhoto(pid){
+  if(!pid)return;
+  var used=S.items.some(function(i){return i.photos&&i.photos.indexOf(pid)>=0;})||S.shopping.some(function(s){return s.photos&&s.photos.indexOf(pid)>=0;});
+  if(!used)idbDel('photos',pid);
+}
+
+function convertLegacyNodes(d){
+  if(Array.isArray(d.nodes)&&d.nodes.length)return d.nodes;
+  var res=[];
+  if(Array.isArray(d.majors))d.majors.forEach(function(m){res.push({id:m.id,parentId:null,name:m.name,kind:m.kind||'durable',warnDays:null,maxMonths:null,maxCount:null,redMsg:''});});
+  if(Array.isArray(d.categories))d.categories.forEach(function(c){res.push({id:c.id,parentId:c.majorId||null,name:c.name,kind:null,warnDays:c.warnDays||null,maxMonths:c.maxMonths||null,maxCount:c.maxCount||null,redMsg:c.redMsg||''});});
+  return res.length?res:JSON.parse(JSON.stringify(DEFAULT_DATA.nodes));
+}
+
+function loadData(){
+  var base=JSON.parse(JSON.stringify(DEFAULT_DATA));
+  try{
+    var raw=localStorage.getItem(DATA_KEY);
+    if(raw){
+      var d=JSON.parse(raw);
+      base.nodes=convertLegacyNodes(d);
+      ['locations','tags','items','archive','shopping','memos'].forEach(function(k){if(Array.isArray(d[k]))base[k]=d[k];});
+      if(d.settings)base.settings=Object.assign(base.settings,d.settings);
+      if(!Array.isArray(base.settings.expandedNodes))base.settings.expandedNodes=[];
+    }
+  }catch(e){}
+  S=base;
+}
+function saveData(){S.version=APP_VER;try{localStorage.setItem(DATA_KEY,JSON.stringify(S));}catch(e){toast('记录空间已满，请导出备份');}}
+function applyAppearance(){
+  var st=S.settings;
+  document.documentElement.setAttribute('data-theme',st.theme==='linen'?'':st.theme);
+  document.documentElement.style.setProperty('--fs',st.fontSize+'px');
+  var ff='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
+  if(st.fontFamily==='serif')ff='"Songti SC","Noto Serif SC","SimSun",serif';
+  else if(st.fontFamily==='custom'&&st.customFontName)ff='"CustomUserFont",sans-serif';
+  document.documentElement.style.setProperty('--ff',ff);
+}
+function loadCustomFontIfAny(){
+  if(!S.settings.customFontName)return Promise.resolve();
+  return idbGet('fonts','user_font').then(function(buf){
+    if(!buf||!window.FontFace)return;
+    return new FontFace('CustomUserFont',buf).load().then(function(f){document.fonts.add(f);applyAppearance();}).catch(function(){});
+  });
+}
+
+function getNode(id){return S.nodes.find(function(n){return n.id===id;})||S.nodes[0];}
+function getChildren(pid){return S.nodes.filter(function(n){return (n.parentId||null)===(pid||null);});}
+function getNodePath(id){
+  var path=[],seen=new Set(),cur=S.nodes.find(function(n){return n.id===id;});
+  while(cur&&!seen.has(cur.id)){seen.add(cur.id);path.unshift(cur);cur=cur.parentId?S.nodes.find(function(n){return n.id===cur.parentId;}):null;}
+  return path.length?path:[S.nodes[0]];
+}
+function getNodePathStr(id){return getNodePath(id).map(function(n){return n.name;}).join(' › ');}
+function getDescendantIds(id){
+  var out=new Set(),q=[id];
+  while(q.length){var cur=q.shift();if(out.has(cur))continue;out.add(cur);getChildren(cur).forEach(function(c){q.push(c.id);});}
+  return out;
+}
+function nodeKind(id){
+  var p=getNodePath(id);
+  for(var i=p.length-1;i>=0;i--){if(p[i].kind)return p[i].kind;}
+  return 'consumable';
+}
+function itemKind(it){return nodeKind(it.catId);}
+function effectiveThreshold(it){
+  if(it.warnDays>0)return it.warnDays;
+  var p=getNodePath(it.catId);
+  for(var i=p.length-1;i>=0;i--){if(p[i].warnDays>0)return p[i].warnDays;}
+  return S.settings.defaultWarnDays||30;
+}
+function findEffectiveRule(nodeId){
+  var p=getNodePath(nodeId);
+  for(var i=p.length-1;i>=0;i--){if(p[i].maxMonths||p[i].maxCount)return p[i];}
+  return getNode(nodeId);
+}
+
+function openModal(t,b,f){
+  document.getElementById('modalTitle').textContent=t;
+  document.getElementById('modalBody').innerHTML=b;
+  document.getElementById('modalFoot').innerHTML=f||'';
+  document.getElementById('modalFoot').style.display=f?'flex':'none';
+  document.getElementById('modalRoot').classList.add('open');
+}
+function closeModal(){document.getElementById('modalRoot').classList.remove('open');document.getElementById('modalBody').innerHTML='';document.getElementById('modalFoot').innerHTML='';}
+function confirmModal(t,m,ok,danger){
+  return new Promise(function(res){
+    openModal(t,'<p style="line-height:1.65;padding:4px 0">'+esc(m)+'</p>','<button class="btn block" id="cfNo">取消</button><button class="btn block '+(danger?'danger':'primary')+'" id="cfYes">'+esc(ok||'确定')+'</button>');
+    document.getElementById('cfNo').onclick=function(){closeModal();res(false);};
+    document.getElementById('cfYes').onclick=function(){closeModal();res(true);};
+  });
+}
+function inputModal(t,ph,def){
+  return new Promise(function(res){
+    openModal(t,'<div class="field"><input class="inp" id="imInp" placeholder="'+esc(ph||'')+'" value="'+esc(def||'')+'"></div>','<button class="btn block" id="imNo">取消</button><button class="btn block primary" id="imOk">确定</button>');
+    var inp=document.getElementById('imInp');inp.focus();
+    document.getElementById('imNo').onclick=function(){closeModal();res(null);};
+    document.getElementById('imOk').onclick=function(){var v=inp.value.trim();closeModal();res(v||null);};
+  });
+}
+function openOverlay(t,b,onSave){
+  document.getElementById('ovTitle').textContent=t;document.getElementById('ovBody').innerHTML=b;
+  document.getElementById('pageOverlay').classList.add('open');
+  document.getElementById('ovBack').onclick=closeOverlay;document.getElementById('ovSave').onclick=onSave;
+}
+function closeOverlay(){document.getElementById('pageOverlay').classList.remove('open');document.getElementById('ovBody').innerHTML='';}
+function openGallery(pids,idx){
+  var urls=(pids||[]).map(function(id){return mediaCache.get(id);}).filter(Boolean);if(!urls.length)return;
+  var tr=document.getElementById('galTrack');
+  tr.innerHTML=urls.map(function(u){return '<div class="gal-slide"><img src="'+u+'"></div>';}).join('');
+  document.getElementById('galleryModal').classList.add('open');
+  var i0=idx||0;document.getElementById('galCounter').textContent=(i0+1)+' / '+urls.length;
+  tr.scrollLeft=i0*window.innerWidth;
+  tr.onscroll=function(){document.getElementById('galCounter').textContent=Math.min(urls.length,Math.max(1,Math.round(tr.scrollLeft/window.innerWidth)+1))+' / '+urls.length;};
+}
+function readImageDataUrl(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=rej;r.readAsDataURL(f);});}
+function scaleCompressDataUrl(du){
+  return new Promise(function(res){
+    var img=new Image();img.onload=function(){
+      var sc=Math.min(1,440/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*sc)),h=Math.max(1,Math.round(img.height*sc));
+      var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c.toDataURL('image/jpeg',0.76));
+    };img.src=du;
+  });
+}
+function cropImageModal(rawUrl){
+  return new Promise(function(res){
+    openModal('裁剪照片（不扭曲比例）','<div class="crop-stage" id="cpStage"><img id="cpImg" src="'+rawUrl+'"><div class="crop-box" id="cpBox"><div class="crop-handle" id="cpHandle"></div></div></div><div class="sub" style="margin-top:8px">拖动白框移动位置，拖右下角绿点调整大小</div>',
+      '<button class="btn block" id="cpSkip">直接用原图</button><button class="btn block primary" id="cpOk">确认裁剪</button>');
+    var img=document.getElementById('cpImg'),box=document.getElementById('cpBox'),hdl=document.getElementById('cpHandle'),stg=document.getElementById('cpStage');
+    var rect={x:20,y:20,w:160,h:160},ir={left:0,top:0,width:1,height:1},mode=null,sx=0,sy=0,orig=null;
+    function sync(){box.style.left=rect.x+'px';box.style.top=rect.y+'px';box.style.width=rect.w+'px';box.style.height=rect.h+'px';}
+    img.onload=function(){var sr=stg.getBoundingClientRect(),r=img.getBoundingClientRect();ir={left:r.left-sr.left,top:r.top-sr.top,width:r.width,height:r.height};rect={x:ir.left+ir.width*.1,y:ir.top+ir.height*.1,w:Math.max(40,ir.width*.8),h:Math.max(40,ir.height*.8)};sync();};
+    box.onpointerdown=function(e){e.stopPropagation();mode=(e.target===hdl)?'resize':'move';sx=e.clientX;sy=e.clientY;orig=Object.assign({},rect);box.setPointerCapture(e.pointerId);};
+    box.onpointermove=function(e){if(!mode)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(mode==='move'){rect.x=Math.min(ir.left+ir.width-rect.w,Math.max(ir.left,orig.x+dx));rect.y=Math.min(ir.top+ir.height-rect.h,Math.max(ir.top,orig.y+dy));}else{rect.w=Math.min(ir.left+ir.width-rect.x,Math.max(44,orig.w+dx));rect.h=Math.min(ir.top+ir.height-rect.y,Math.max(44,orig.h+dy));}sync();};
+    box.onpointerup=function(){mode=null;};
+    document.getElementById('cpSkip').onclick=function(){closeModal();scaleCompressDataUrl(rawUrl).then(res);};
+    document.getElementById('cpOk').onclick=function(){
+      var rx=img.naturalWidth/ir.width,ry=img.naturalHeight/ir.height;
+      var cx=Math.max(0,(rect.x-ir.left)*rx),cy=Math.max(0,(rect.y-ir.top)*ry),cw=Math.max(10,rect.w*rx),ch=Math.max(10,rect.h*ry);
+      var sc=Math.min(1,440/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.round(cw*sc);c.height=Math.round(ch*sc);
+      c.getContext('2d').drawImage(img,cx,cy,cw,ch,0,0,c.width,c.height);closeModal();res(c.toDataURL('image/jpeg',0.78));
+    };
+  });
+}
+
+function expiryBadgeInfo(it){
+  if(!it.expiry)return null;var d=daysUntil(it.expiry);if(d===null)return null;
+  var th=effectiveThreshold(it),must=S.settings.mustBuyDays||5,txt=humanExpiry(it.expiry);
+  if(d<0||d<=must||d<=Math.max(5,Math.round(th*0.2)))return {cls:'b-danger',text:'! '+txt,urgent:true,days:d};
+  if(d<=Math.round(th*0.5))return {cls:'b-orange',text:txt,urgent:true,days:d};
+  if(d<=th)return {cls:'b-warn',text:txt,urgent:false,days:d};
+  return {cls:'b-safe',text:txt,urgent:false,days:d};
+}
+
+function estimateSingleRemainDays(it){
+  var seg0=it.segmentStartPct||0;
+  if(!it.openedAt||!it.initialUsedPct||it.initialUsedPct<=seg0||it.initialUsedPct>=100)return null;
+  var ref=it.pctUpdatedAt||todayStr();
+  var elapsedAtRef=Math.max(1,(daysBetween(it.openedAt,ref)||0)+1);
+  var deltaFrac=(it.initialUsedPct-seg0)/100,remFrac=(100-it.initialUsedPct)/100;
+  var ratePerDay=deltaFrac/elapsedAtRef;
+  var elapsedNow=Math.max(0,daysBetween(ref,todayStr())||0);
+  return Math.max(0,Math.round(remFrac/ratePerDay-elapsedNow));
+}
+
+function avgCycleDaysByKeyword(name,catId){
+  var key=(name||'').trim().toLowerCase(),sum=0,port=0,desc=catId?getDescendantIds(catId):null;
+  S.archive.forEach(function(a){
+    if(a.isAvoidNote||a.exitType!=='used')return;
+    var m=key?(a.name.toLowerCase().indexOf(key)>=0||key.indexOf(a.name.toLowerCase())>=0):(desc&&desc.has(a.catId));
+    if(m&&a.openedAt&&a.finishedAt){var d=daysBetween(a.openedAt,a.finishedAt);if(d!=null&&d>=0){sum+=(d+1);port+=(a.portion!=null?a.portion:1);}}
+  });
+  return port>0?Math.round(sum/port):null;
+}
+
+function getUrgentItems(){
+  var expList=[],buyMap=new Map(),active=S.items.filter(function(i){return !i.usedUp;}),gm=new Map(),must=S.settings.mustBuyDays||5;
+  active.forEach(function(i){var g=i.groupId||i.id;if(!gm.has(g))gm.set(g,[]);gm.get(g).push(i);});
+  active.forEach(function(it){
+    var eb=expiryBadgeInfo(it);if(eb&&eb.days<=effectiveThreshold(it))expList.push(it);
+    var grp=gm.get(it.groupId||it.id)||[it],spare=grp.filter(function(x){return !x.openedAt&&!x.lowStock;}).length;
+    var estSingle=estimateSingleRemainDays(it);
+    if(it.lowStock&&spare===0)buyMap.set(it.id,it);
+    else if(estSingle!==null&&estSingle<=must&&spare===0)buyMap.set(it.id,it);
+    else if(itemKind(it)==='consumable'&&grp.length===1&&it.dailyConsume>0&&it.totalUnits>0){
+      if(Math.ceil(it.totalUnits/it.dailyConsume)<=must)buyMap.set(it.id,it);
+    }
+  });
+  gm.forEach(function(grp){
+    var head=grp[0];
+    if(itemKind(head)!=='consumable'||grp.some(function(x){return buyMap.has(x.id);}))return;
+    var cyc=avgCycleDaysByKeyword(head.name,head.catId);
+    var remPort=grp.reduce(function(s,x){return s+(100-(x.segmentStartPct||0))/100;},0);
+    if(cyc&&cyc*remPort<=must)buyMap.set(head.id,head);
+  });
+  return {expList:expList,buyList:Array.from(buyMap.values())};
+}
+
+function sortItemsRank(list){
+  return list.slice().sort(function(a,b){
+    var ao=a.openedAt?1:0,bo=b.openedAt?1:0;if(ao!==bo)return bo-ao;
+    var ax=a.expiry||'9999-12-31',bx=b.expiry||'9999-12-31';if(ax!==bx)return ax<bx?-1:1;
+    return(a.addedAt||0)-(b.addedAt||0);
+  });
+}
+function buildGroups(list){
+  var m=new Map();
+  list.forEach(function(it){var g=it.groupId||it.id;if(!m.has(g))m.set(g,[]);m.get(g).push(it);});
+  var groups=[];
+  m.forEach(function(arr,gid){
+    var sorted=sortItemsRank(arr),head=sorted[0],pids=[];
+    sorted.forEach(function(x){(x.photos||[]).forEach(function(p){if(pids.indexOf(p)<0)pids.push(p);});});
+    groups.push({groupId:gid,items:sorted,head:head,count:sorted.length,photoIds:pids,
+      anyOpened:sorted.some(function(x){return !!x.openedAt;}),anyLow:sorted.some(function(x){return !!x.lowStock;}),
+      earliestExpiry:sorted.reduce(function(mn,x){return x.expiry&&(!mn||x.expiry<mn)?x.expiry:mn;},'')});
+  });
+  return groups.sort(function(a,b){
+    if(a.anyOpened!==b.anyOpened)return b.anyOpened?1:-1;
+    var ax=a.earliestExpiry||'9999-12-31',bx=b.earliestExpiry||'9999-12-31';if(ax!==bx)return ax<bx?-1:1;
+    return(b.head.addedAt||0)-(a.head.addedAt||0);
+  });
+}
+function matchesSearch(it,q){
+  if(!q)return true;var path=getNodePathStr(it.catId);
+  var hay=[it.name,it.brand,it.spec,it.location,it.note,it.unit,it.targetWeight?(it.targetWeight+'斤'):'',path,(it.tags||[]).join(' ')].join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(function(tok){return hay.indexOf(tok)>=0;});
+}
+
+function render(){
+  applyAppearance();
+  document.getElementById('viewTitle').textContent={inventory:'库房',shopping:'清单',ledger:'账本',settings:'设置'}[currentTab];
+  document.getElementById('viewSub').textContent=currentTab==='inventory'?('总数量：'+S.items.filter(function(i){return !i.usedUp;}).length+' 份'):(currentTab==='settings'?APP_VER:'');
+
+  var tr=document.getElementById('topRight');
+  if(currentTab==='inventory'){
+    tr.innerHTML='<button class="top-plus" id="topAddBtn">'+ICO.plus+'<span>记一件</span></button>';
+    document.getElementById('topAddBtn').onclick=function(){openItemOverlay(null,null,invFilter.nodeId);};
+  }else if(currentTab==='shopping'){
+    tr.innerHTML='<button class="top-plus" id="topListAdd">'+ICO.plus+'<span>'+(listTab==='shop'?'加待买':'写便签')+'</span></button>';
+    document.getElementById('topListAdd').onclick=function(){if(listTab==='shop')openShopForm();else openMemoOverlay(null);};
+  }else tr.innerHTML='';
+
+  document.querySelectorAll('#tabbar button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===currentTab);});
+  var sb=document.getElementById('shopBadge');
+  if(S.shopping.length){sb.style.display='block';sb.textContent=S.shopping.length;}else sb.style.display='none';
+
+  if(currentTab==='inventory')renderInventory();
+  else if(currentTab==='shopping')renderShopping();
+  else if(currentTab==='ledger')renderLedger();
+  else renderSettings();
+}
+
+function renderInventory(){
+  var v=document.getElementById('view');
+  if(!v.querySelector('#invSearchShell')){
+    v.innerHTML='<div class="search-wrap" id="invSearchShell"><div class="search-box">'+ICO.search+
+      '<input id="invQ" placeholder="搜名称、牌子、分类、位置、标签" value="'+esc(invFilter.q)+'">'+
+      '<button class="search-clr" id="invQClr">×</button></div></div><div id="invBody"></div>';
+    var qEl=document.getElementById('invQ'),clr=document.getElementById('invQClr');
+    clr.style.display=invFilter.q?'inline-flex':'none';
+    qEl.oninput=function(){invFilter.q=this.value.trim();clr.style.display=invFilter.q?'inline-flex':'none';renderInventoryBody();};
+    clr.onclick=function(){invFilter.q='';qEl.value='';clr.style.display='none';renderInventoryBody();qEl.focus();};
+  }else{
+    var q2=document.getElementById('invQ'),c2=document.getElementById('invQClr');
+    if(q2.value!==invFilter.q)q2.value=invFilter.q;c2.style.display=invFilter.q?'inline-flex':'none';
+  }
+  renderInventoryBody();
+}
+
+function renderHomeTreeLevel(parentId,active){
+  var children=getChildren(parentId),h='';
+  children.forEach(function(nd){
+    var desc=getDescendantIds(nd.id);
+    var cntItems=active.filter(function(i){return desc.has(i.catId);});
+    var kids=getChildren(nd.id);
+    var isExp=S.settings.expandedNodes.indexOf(nd.id)>=0;
+    var hasUrg=cntItems.some(function(i){var eb=expiryBadgeInfo(i);return(eb&&eb.urgent)||i.lowStock;});
+    if(parentId===null){
+      h+='<div class="tree-node"><div class="node-row" data-tog="'+nd.id+'"><div class="node-main"><div class="node-title">'+esc(nd.name)+(hasUrg?'<span class="dot-urg"></span>':'')+'</div>'+
+        '<div class="node-meta">'+kids.length+' 个子分类 · 总数量：'+cntItems.length+' 份</div></div>'+
+        '<button type="button" class="btn sm outline" data-enter="'+nd.id+'">进入</button>'+
+        '<span class="node-exp-btn" style="transform:rotate('+(isExp?'180':'0')+'deg);transition:.15s">'+ICO.chev+'</span></div>';
+      if(isExp){
+        h+='<div class="node-children">'+renderHomeTreeLevel(nd.id,active)+
+          '<div class="sub-row add-row" data-addnode="'+nd.id+'">'+ICO.plus+' 在「'+esc(nd.name)+'」下新建分类</div></div>';
+      }
+      h+='</div>';
+    }else{
+      h+='<div class="sub-row" data-enter="'+nd.id+'"><div style="min-width:0;flex:1"><span style="font-weight:700">'+esc(nd.name)+'</span>'+(hasUrg?'<span class="dot-urg"></span>':'')+
+        (kids.length?'<span class="sub"> · '+kids.length+' 支</span>':'')+'</div>'+
+        '<div class="row" style="gap:6px"><span class="sub">总数量：'+cntItems.length+' 份 ›</span>'+
+        (kids.length?'<button type="button" class="node-exp-btn" data-tog="'+nd.id+'" style="transform:rotate('+(isExp?'180':'0')+'deg)">'+ICO.chev+'</button>':'')+
+        '</div></div>';
+      if(isExp&&kids.length){
+        h+='<div class="node-children" style="border-radius:12px;margin-top:-2px">'+renderHomeTreeLevel(nd.id,active)+
+          '<div class="sub-row add-row" data-addnode="'+nd.id+'">'+ICO.plus+' 新建子分类</div></div>';
+      }
+    }
+  });
+  return h;
+}
+
+function renderInventoryBody(){
+  var body=document.getElementById('invBody');if(!body)return;
+  var active=S.items.filter(function(i){return !i.usedUp;}),urg=getUrgentItems();
+  var unpricedCount=active.filter(function(i){return i.price==null||i.price==='';}).length,html='';
+
+  if((urg.expList.length||urg.buyList.length)&&!invFilter.q){
+    html+='<div class="alert-strip">';
+    if(urg.expList.length)html+='<div class="alert-pill warn'+(invFilter.alertType==='exp'?' active':'')+'" id="pillExp"><span>'+ICO.warn+' '+urg.expList.length+' 份临期/过期</span><span>'+(invFilter.alertType==='exp'?'收起':'查看')+'</span></div>';
+    if(urg.buyList.length)html+='<div class="alert-pill danger'+(invFilter.alertType==='buy'?' active':'')+'" id="pillBuy"><span>'+ICO.warn+' '+urg.buyList.length+' 份快没了</span><span>'+(invFilter.alertType==='buy'?'收起':'查看')+'</span></div>';
+    html+='</div>';
+  }
+
+  html+='<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:6px">'+
+    '<button class="pill soft'+(!S.settings.sortByExpiry?' on':'')+'" data-sort="0">默认叠放</button>'+
+    '<button class="pill soft'+(S.settings.sortByExpiry?' on':'')+'" data-sort="1">'+ICO.sort+' 按到期排序</button></div>'+
+    (unpricedCount?'<button class="pill soft'+(invFilter.pricePending?' on':'')+'" id="btnUnpriced">待补价格 ('+unpricedCount+')</button>':'')+'</div>';
+
+  var isFlat=!!invFilter.q||!!invFilter.alertType||invFilter.pricePending||S.settings.sortByExpiry;
+  if(isFlat){
+    var list=active.slice();
+    if(invFilter.q)list=list.filter(function(i){return matchesSearch(i,invFilter.q);});
+    if(invFilter.alertType==='exp'){var ids=new Set(urg.expList.map(function(x){return x.id;}));list=list.filter(function(i){return ids.has(i.id);});}
+    else if(invFilter.alertType==='buy'){var ids2=new Set(urg.buyList.map(function(x){return x.id;}));list=list.filter(function(i){return ids2.has(i.id);});}
+    if(invFilter.pricePending)list=list.filter(function(i){return i.price==null||i.price==='';});
+
+    if(invFilter.q)html+=buildSearchSummaryCard(list,invFilter.q);
+    if(S.settings.sortByExpiry||invFilter.alertType){
+      var ranked=sortItemsRank(list);
+      html+=ranked.length?ranked.map(renderSingleItemRow).join(''):'<div class="card empty">没有找到符合条件的物品</div>';
+    }else{
+      var groups=buildGroups(list);
+      html+=groups.length?groups.map(renderGroupRow).join(''):'<div class="card empty">没有找到符合条件的物品</div>';
+    }
+    if(invFilter.q)html+=buildSearchBlacklistCard(invFilter.q);
+  }else if(invFilter.nodeId){
+    var curNode=getNode(invFilter.nodeId),path=getNodePath(curNode.id),descIds=getDescendantIds(curNode.id);
+    var kids=getChildren(curNode.id);
+    var subtreeItems=active.filter(function(i){return descIds.has(i.catId);});
+    var directItems=active.filter(function(i){return i.catId===curNode.id;});
+
+    html+='<div class="crumb-bar"><button class="crumb-btn" data-jump="">库房</button>';
+    path.forEach(function(p,idx){
+      html+='<span>›</span><button class="crumb-btn'+(idx===path.length-1?' cur':'')+'" data-jump="'+p.id+'">'+esc(p.name)+'</button>';
+    });
+    html+='</div>';
+
+    html+='<div class="row" style="justify-content:space-between;margin-bottom:10px">'+
+      '<div><strong style="font-size:calc(var(--fs)*1.05)">'+esc(curNode.name)+'</strong> <span class="sub">含下级共 '+subtreeItems.length+' 份</span></div>'+
+      '<div class="row" style="gap:6px"><button class="btn sm outline" id="cfgCurNode">规则/改名</button><button class="btn sm primary" id="addInNode">'+ICO.plus+' 记入此处</button></div></div>';
+
+    html+='<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:11px">';
+    kids.forEach(function(k){
+      var kd=getDescendantIds(k.id),ki=active.filter(function(i){return kd.has(i.catId);});
+      var hasUrg=ki.some(function(i){var eb=expiryBadgeInfo(i);return(eb&&eb.urgent)||i.lowStock;});
+      var subKids=getChildren(k.id);
+      html+='<div class="sub-row" data-enter="'+k.id+'"><div><span style="font-weight:700">'+esc(k.name)+'</span>'+(hasUrg?'<span class="dot-urg"></span>':'')+
+        (subKids.length?'<span class="sub"> · '+subKids.length+' 支</span>':'')+'</div><span class="sub">总数量：'+ki.length+' 份 ›</span></div>';
+    });
+    html+='<div class="sub-row add-row" data-addnode="'+curNode.id+'">'+ICO.plus+' 在「'+esc(curNode.name)+'」下新建子分类</div></div>';
+
+    if(curNode.maxCount&&subtreeItems.length>curNode.maxCount){
+      html+='<div class="red-warn"><div class="red-warn-t">'+ICO.warn+' 超出上限提示</div><div class="red-warn-m">「'+esc(curNode.name)+'」含下级共 '+subtreeItems.length+' 份（上限 '+curNode.maxCount+' 份）。'+(curNode.redMsg?esc(curNode.redMsg):'已经超过设定上限，先消耗再买！')+'</div></div>';
+    }
+
+    var usedTags=[];
+    subtreeItems.forEach(function(i){(i.tags||[]).forEach(function(t){if(usedTags.indexOf(t)<0)usedTags.push(t);});});
+    if(usedTags.length){
+      html+='<div class="card" style="padding:10px 12px;margin-bottom:10px"><div class="sub" style="margin-bottom:6px">标签重合筛选（可多选，同时亮起多个即取交集）：</div>'+
+        '<div class="chip-wrap"><button class="chip'+(!invFilter.subTags.length?' on':'')+'" data-ftag="">全部</button>'+
+        usedTags.map(function(t){return '<button class="chip'+(invFilter.subTags.indexOf(t)>=0?' on':'')+'" data-ftag="'+esc(t)+'">'+esc(t)+'</button>';}).join('')+'</div></div>';
+    }
+
+    var showSub=invFilter.subTags.length>0||invFilter.includeSub||kids.length===0;
+    if(kids.length>0&&!invFilter.subTags.length){
+      html+='<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="sub">'+(showSub?('含下级全部共 '+subtreeItems.length+' 份'):('当前层直放 '+directItems.length+' 份'))+'</span>'+
+        '<button class="pill soft'+(invFilter.includeSub?' on':'')+'" id="togIncSub">'+(invFilter.includeSub?'收起下级物品':'展开看下级全部 ('+subtreeItems.length+' 份)')+'</button></div>';
+    }
+    var baseList=showSub?subtreeItems:directItems;
+    var filtered=invFilter.subTags.length?baseList.filter(function(i){return invFilter.subTags.every(function(t){return (i.tags||[]).indexOf(t)>=0;});}):baseList;
+    var g2=buildGroups(filtered);
+    if(g2.length)html+=g2.map(renderGroupRow).join('');
+    else if(invFilter.subTags.length)html+='<div class="card empty">没有同时包含 ['+invFilter.subTags.map(esc).join(' + ')+'] 的物品</div>';
+    else if(kids.length===0)html+='<div class="card empty">这个分类里还没有物品，点右上角「记入此处」添加</div>';
+  }else{
+    html+=renderHomeTreeLevel(null,active);
+  }
+
+  var fin=S.items.filter(function(i){return i.usedUp;});
+  if(fin.length&&!invFilter.q){
+    html+='<details class="fold" style="margin-top:8px"><summary><span>已用完暂存 ('+fin.length+' 份 · '+S.settings.autoArchiveDays+'天后转入账本)</span>'+ICO.chev+'</summary><div style="margin-top:8px">';
+    fin.forEach(function(it){
+      html+='<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">'+
+        '<div style="min-width:0;flex:1"><div style="font-weight:600;opacity:.65">'+esc(it.name)+'</div><div class="sub">用完于 '+esc(it.finishedAt||'')+'</div></div>'+
+        '<button class="btn sm" data-undo-fin="'+it.id+'">撤销</button></div>';
+    });
+    html+='</div></details>';
+  }
+  body.innerHTML=html;
+  bindInventoryBodyEvents(body);
+}
+
+function buildSearchSummaryCard(list,q){
+  if(!list.length)return '';
+  var cnt=list.length,node=findEffectiveRule(list[0].catId),cyc=avgCycleDaysByKeyword(q,node?node.id:null);
+  var estD=cyc?Math.round(cyc*cnt):null,estM=estD!=null?Math.round(estD/30*10)/10:null;
+  var estTxt=estD!=null?(estD<30?('约还能撑 <strong>'+estD+' 天</strong>'):('约还能撑 <strong>'+estM+' 个月</strong>')):'';
+  var info='总数量：<strong>'+cnt+' 份</strong>'+(estTxt?(' · 按以往速度'+estTxt):'');
+  var hit=false,msg='';
+  if(node&&node.maxMonths&&estM!=null&&estM>=node.maxMonths){hit=true;msg='设定上限 '+node.maxMonths+' 个月，当前约够 '+estM+' 个月。'+(node.redMsg||'！存货充足，别买了！');}
+  else if(node&&node.maxCount&&cnt>=node.maxCount){hit=true;msg='设定上限 '+node.maxCount+' 份，当前已有 '+cnt+' 份。'+(node.redMsg||'！已经够多了，别买了！');}
+  if(hit)return '<div class="red-warn"><div class="red-warn-t">'+ICO.warn+' 红色警戒</div><div class="red-warn-m">'+info+'<br>'+esc(msg)+'</div></div>';
+  return '<div class="soft-box" style="margin-bottom:9px">'+info+'</div>';
+}
+
+function buildSearchBlacklistCard(q){
+  var key=q.toLowerCase();
+  var bad=S.archive.filter(function(a){
+    if(a.rating!=='bad')return false;
+    var hay=[a.name,a.brand,a.originPath,a.reviewNote].filter(Boolean).join(' ').toLowerCase();
+    return hay.indexOf(key)>=0;
+  });
+  var wSum=S.archive.reduce(function(s,a){
+    if(a.isAvoidNote)return s;
+    return(a.name.toLowerCase().indexOf(key)>=0||(a.brand||'').toLowerCase().indexOf(key)>=0)?(s+(a.wastedAmount||0)):s;
+  },0);
+  if(!bad.length&&wSum<=0)return '';
+  var h='<div class="blacklist-foot">';
+  if(wSum>0)h+='<div style="font-weight:700;color:var(--danger);margin-bottom:4px">历史浪费提醒：搜「'+esc(q)+'」累计浪费 '+wSum.toFixed(1)+' 元</div>';
+  bad.slice(0,5).forEach(function(b){h+='<div style="margin-top:2px">! 避雷「'+esc(b.name)+(b.brand?' · '+esc(b.brand):'')+'」：'+esc(b.reviewNote||'曾经标注离远点')+'</div>';});
+  return h+'</div>';
+}
+
+function renderUseBadge(it){
+  if(!it.openedAt)return '';
+  var est=estimateSingleRemainDays(it),must=S.settings.mustBuyDays||5,seg=it.segmentStartPct||0;
+  var tagPrefix=(it.moveLogs&&it.moveLogs.length)?'移入在用':('在用');
+  if(est!==null){
+    var cls=est<=must?'b-danger':'b-use';
+    return '<span class="badge '+cls+'">'+tagPrefix+' · 已用'+it.initialUsedPct+'% · 约剩'+est+'天</span>';
+  }
+  if(it.initialUsedPct>0)return '<span class="badge b-use">'+tagPrefix+' · 约剩'+(100-it.initialUsedPct)+'%</span>';
+  if(seg>0)return '<span class="badge b-use">移入接力 · 约剩'+(100-seg)+'%</span>';
+  return '<span class="badge b-use">在用 · 先用它</span>';
+}
+
+function renderGroupRow(g){
+  var it=g.head,eb=g.earliestExpiry?expiryBadgeInfo({expiry:g.earliestExpiry,catId:it.catId,warnDays:it.warnDays}):null;
+  var thumb=g.photoIds.length&&mediaCache.get(g.photoIds[0])?'<div class="thumb"><img src="'+mediaCache.get(g.photoIds[0])+'">'+(g.photoIds.length>1?'<span class="thumb-n">'+g.photoIds.length+'图</span>':'')+'</div>':'';
+  var badges=[];
+  if(g.anyOpened)badges.push(renderUseBadge(it)||'<span class="badge b-use">在用 · 先用它</span>');
+  else if(it.segmentStartPct>0)badges.push('<span class="badge b-use">移入接力 · 剩'+(100-it.segmentStartPct)+'%</span>');
+  if(eb)badges.push('<span class="badge '+eb.cls+'">'+esc(eb.text)+'</span>');
+  if(g.anyLow)badges.push('<span class="badge b-danger">! 快没了</span>');
+  if(it.price==null||it.price==='')badges.push('<span class="badge b-safe">待补价格</span>');
+  var cyc=itemKind(it)==='consumable'?avgCycleDaysByKeyword(it.name,it.catId):null;
+  if(cyc&&g.count>1){
+    var remD=Math.round(cyc*g.count);
+    if(remD<=(S.settings.mustBuyDays||5))badges.push('<span class="badge b-danger">! 共约剩'+remD+'天</span>');
+  }
+  var sub=[];
+  if(g.count>1)sub.push('<strong>总数量：'+g.count+' '+esc(it.unit||'份')+'</strong>');
+  if(it.brand)sub.push(esc(it.brand));if(it.spec)sub.push(esc(it.spec));
+  if(it.location)sub.push(ICO.pin+' '+esc(it.location));
+  if(it.moveLogs&&it.moveLogs.length)sub.push('曾从['+esc(it.moveLogs[it.moveLogs.length-1].fromName)+']移来');
+  if(it.statusNote&&it.statusNote!=='在库')sub.push(esc(it.statusNote));
+  var tags=(it.tags&&it.tags.length)?'<div class="chip-wrap" style="margin-top:5px">'+it.tags.slice(0,5).map(function(t){return '<span class="badge b-tag">'+esc(t)+'</span>';}).join('')+'</div>':'';
+  var qBtns='<button class="btn sm" data-plus1="'+g.groupId+'">+1</button>';
+  if(g.count===1){
+    if(itemKind(it)==='consumable')qBtns+='<button class="btn sm" data-qopen="'+it.id+'">'+(it.openedAt?'停用':'在用')+'</button>';
+    qBtns+='<button class="btn sm danger" data-qexit="'+it.id+'">用完</button>';
+  }
+  return '<div class="item-row" data-openg="'+g.groupId+'">'+thumb+'<div class="item-body"><div class="item-name">'+esc(it.name)+'</div>'+
+    (badges.length?'<div class="row" style="gap:4px;margin-top:4px">'+badges.join('')+'</div>':'')+
+    (sub.length?'<div class="item-meta">'+sub.join(' · ')+'</div>':'')+tags+'</div><div class="item-actions">'+qBtns+'</div></div>';
+}
+
+function renderSingleItemRow(it){
+  var eb=expiryBadgeInfo(it),pId=(it.photos&&it.photos[0])||'';
+  var thumb=pId&&mediaCache.get(pId)?'<div class="thumb"><img src="'+mediaCache.get(pId)+'"></div>':'';
+  var badges=[];
+  if(it.openedAt)badges.push(renderUseBadge(it));
+  else if(it.segmentStartPct>0)badges.push('<span class="badge b-use">移入接力 · 剩'+(100-it.segmentStartPct)+'%</span>');
+  if(eb)badges.push('<span class="badge '+eb.cls+'">'+esc(eb.text)+'</span>');
+  if(it.lowStock)badges.push('<span class="badge b-danger">! 快没了</span>');
+  var sub=[it.brand,it.spec,it.location?(ICO.pin+' '+it.location):'',it.price!=null&&it.price!==''?(it.price+'元'):'待补价格'].filter(Boolean);
+  var q='<button class="btn sm" data-plus1="'+(it.groupId||it.id)+'">+1</button>'+
+    (itemKind(it)==='consumable'?'<button class="btn sm" data-qopen="'+it.id+'">'+(it.openedAt?'停用':'在用')+'</button>':'')+
+    '<button class="btn sm danger" data-qexit="'+it.id+'">用完</button>';
+  return '<div class="item-row" data-openi="'+it.id+'">'+thumb+'<div class="item-body"><div class="item-name">'+esc(it.name)+'</div>'+
+    (badges.length?'<div class="row" style="gap:4px;margin-top:4px">'+badges.join('')+'</div>':'')+
+    '<div class="item-meta">'+sub.map(esc).join(' · ')+'</div></div><div class="item-actions">'+q+'</div></div>';
+}
+
+function bindInventoryBodyEvents(b){
+  var pe=b.querySelector('#pillExp');if(pe)pe.onclick=function(){invFilter.alertType=invFilter.alertType==='exp'?null:'exp';renderInventoryBody();};
+  var pb=b.querySelector('#pillBuy');if(pb)pb.onclick=function(){invFilter.alertType=invFilter.alertType==='buy'?null:'buy';renderInventoryBody();};
+  b.querySelectorAll('[data-sort]').forEach(function(btn){btn.onclick=function(){S.settings.sortByExpiry=(btn.dataset.sort==='1');saveData();renderInventoryBody();};});
+  var bu=b.querySelector('#btnUnpriced');if(bu)bu.onclick=function(){invFilter.pricePending=!invFilter.pricePending;renderInventoryBody();};
+
+  b.querySelectorAll('[data-tog]').forEach(function(el){
+    el.onclick=function(e){
+      if(e.target.closest&&e.target.closest('[data-enter]'))return;
+      e.stopPropagation();
+      var id=el.dataset.tog,i=S.settings.expandedNodes.indexOf(id);
+      if(i>=0)S.settings.expandedNodes.splice(i,1);else S.settings.expandedNodes.push(id);
+      saveData();renderInventoryBody();
+    };
+  });
+  b.querySelectorAll('[data-enter]').forEach(function(el){
+    el.onclick=function(e){
+      if(e.target.closest&&e.target.closest('[data-tog]'))return;
+      e.stopPropagation();
+      invFilter.nodeId=el.dataset.enter;invFilter.subTags=[];invFilter.includeSub=false;renderInventoryBody();
+    };
+  });
+  b.querySelectorAll('[data-jump]').forEach(function(el){
+    el.onclick=function(){invFilter.nodeId=el.dataset.jump||null;invFilter.subTags=[];invFilter.includeSub=false;renderInventoryBody();};
+  });
+  b.querySelectorAll('[data-addnode]').forEach(function(el){
+    el.onclick=function(){
+      var pid=el.dataset.addnode;
+      inputModal('新建子分类','在「'+getNode(pid).name+'」下新建').then(function(name){
+        if(!name)return;
+        S.nodes.push({id:'c_'+uid(),parentId:pid,name:name,kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''});
+        if(S.settings.expandedNodes.indexOf(pid)<0)S.settings.expandedNodes.push(pid);
+        saveData();renderInventoryBody();toast('已新建子分类');
+      });
+    };
+  });
+  var cn=b.querySelector('#cfgCurNode');if(cn)cn.onclick=function(){openEditNodeModal(invFilter.nodeId,function(){closeModal();renderInventoryBody();});};
+  var an=b.querySelector('#addInNode');if(an)an.onclick=function(){openItemOverlay(null,null,invFilter.nodeId);};
+  var ti=b.querySelector('#togIncSub');if(ti)ti.onclick=function(){invFilter.includeSub=!invFilter.includeSub;renderInventoryBody();};
+  b.querySelectorAll('[data-ftag]').forEach(function(c){
+    c.onclick=function(){
+      var tg=c.dataset.ftag;
+      if(!tg){invFilter.subTags=[];}
+      else{var idx=invFilter.subTags.indexOf(tg);if(idx>=0)invFilter.subTags.splice(idx,1);else invFilter.subTags.push(tg);}
+      renderInventoryBody();
+    };
+  });
+  b.querySelectorAll('[data-plus1]').forEach(function(btn){
+    btn.onclick=function(e){e.stopPropagation();var gid=btn.dataset.plus1,src=S.items.find(function(x){return !x.usedUp&&(x.groupId||x.id)===gid;});if(src)openItemOverlay(null,gid,src.catId,src);};
+  });
+  b.querySelectorAll('[data-qopen]').forEach(function(btn){
+    btn.onclick=function(e){e.stopPropagation();var x=S.items.find(function(i){return i.id===btn.dataset.qopen;});if(x){x.openedAt=x.openedAt?null:todayStr();saveData();renderInventoryBody();toast(x.openedAt?'已标记在用':'已取消在用');}};
+  });
+  b.querySelectorAll('[data-qexit]').forEach(function(btn){btn.onclick=function(e){e.stopPropagation();openExitModal(btn.dataset.qexit);};});
+  b.querySelectorAll('[data-openg]').forEach(function(r){r.onclick=function(){openGroupModal(r.dataset.openg);};});
+  b.querySelectorAll('[data-openi]').forEach(function(r){r.onclick=function(){var it=S.items.find(function(x){return x.id===r.dataset.openi;});if(it)openGroupModal(it.groupId||it.id,it.id);};});
+  b.querySelectorAll('[data-undo-fin]').forEach(function(btn){
+    btn.onclick=function(){var x=S.items.find(function(i){return i.id===btn.dataset.undoFin;});if(x){x.usedUp=false;x.finishedAt=null;saveData();render();toast('已恢复回库房');}};
+  });
+}
+
+function openGroupModal(groupId,focusId){
+  var list=sortItemsRank(S.items.filter(function(i){return !i.usedUp&&(i.groupId||i.id)===groupId;}));if(!list.length)return;
+  var head=focusId?(list.find(function(x){return x.id===focusId;})||list[0]):list[0],kind=itemKind(head),allPhotos=[];
+  list.forEach(function(x){(x.photos||[]).forEach(function(p){if(allPhotos.indexOf(p)<0)allPhotos.push(p);});});
+  var html='';
+  if(allPhotos.length){
+    html+='<div class="photo-strip" style="margin-bottom:10px">'+allPhotos.map(function(pid,i){var u=mediaCache.get(pid);return u?'<div class="photo-item" data-gidx="'+i+'" style="cursor:pointer"><img src="'+u+'"></div>':'';}).join('')+'</div>';
+  }
+  html+='<div style="font-size:calc(var(--fs)*1.1);font-weight:700">'+esc(head.name)+'</div>'+
+    '<div class="sub" style="margin:3px 0 8px">'+esc(getNodePathStr(head.catId))+(head.brand?' · '+esc(head.brand):'')+(head.spec?' · '+esc(head.spec):'')+' · 总数量：'+list.length+' '+(head.unit||'份')+'</div>';
+  var cyc=avgCycleDaysByKeyword(head.name,head.catId);
+  if(kind==='consumable'&&cyc){
+    var totD=Math.round(cyc*list.length);
+    html+='<div class="soft-box" style="margin-bottom:10px">历史平均约 '+cyc+' 天用完 1 '+(head.unit||'份')+'（当前 '+list.length+' 份约还能撑 '+(totD<30?(totD+' 天'):(Math.round(totD/30*10)/10+' 个月'))+'）</div>';
+  }
+  if(head.tags&&head.tags.length)html+='<div class="chip-wrap" style="margin-bottom:10px">'+head.tags.map(function(t){return '<span class="badge b-tag">'+esc(t)+'</span>';}).join('')+'</div>';
+
+  list.forEach(function(b,idx){
+    var eb=expiryBadgeInfo(b),buyD=b.boughtDate?Math.abs(daysUntil(b.boughtDate)||0):null,useD=b.openedAt?Math.max(1,(daysBetween(b.openedAt,todayStr())||0)+1):null;
+    var estSingle=estimateSingleRemainDays(b),seg0=b.segmentStartPct||0;
+    var logsHtml='';
+    if(b.moveLogs&&b.moveLogs.length){
+      logsHtml='<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:calc(var(--fs)*0.78);color:var(--ink-2)"><strong>移动接力记录：</strong>'+
+        b.moveLogs.map(function(lg){return '<div>· '+esc(lg.date)+'：从['+esc(lg.fromName)+']移至['+esc(lg.toName)+']'+(lg.deltaPct>0?'（前段已用'+lg.deltaPct+'%）':'（未用整件移入）')+(lg.reason?' · '+esc(lg.reason):'')+'</div>';}).join('')+'</div>';
+    }
+    html+='<div style="background:var(--soft);border-radius:12px;padding:10px 11px;margin-bottom:8px">'+
+      '<div class="row" style="gap:5px"><strong>#'+(idx+1)+(idx===0?' 先用这件':'')+'</strong>'+
+      (b.openedAt?'<span class="badge b-use">在用 · 第'+useD+'天'+(b.initialUsedPct>0?'(累计'+b.initialUsedPct+'%)':'')+'</span>':'<span class="badge b-safe">'+(seg0>0?('移入接力 · 剩'+(100-seg0)+'%'):'未拆封')+'</span>')+
+      (estSingle!==null?'<span class="badge '+(estSingle<=(S.settings.mustBuyDays||5)?'b-danger':'b-safe')+'">约剩'+estSingle+'天</span>':'')+
+      (eb?'<span class="badge '+eb.cls+'">'+esc(eb.text)+'</span>':'')+(b.lowStock?'<span class="badge b-danger">! 快没了</span>':'')+'</div>'+
+      '<div class="sub" style="margin-top:4px;color:var(--ink-2)">'+(b.expiry?'到期 '+esc(b.expiry)+' · ':'')+(b.price!=null&&b.price!==''?(b.price+'元'+(seg0>0?'(含已结转)':'')):'待补价格')+(b.channel?' · '+esc(b.channel):'')+(b.location?' · '+esc(b.location):'')+'</div>'+
+      (b.boughtDate?'<div class="sub">购入 '+esc(b.boughtDate)+(buyD!==null?'（已存 '+buyD+' 天）':'')+'</div>':'')+
+      (b.targetWeight?'<div class="sub">目标体重：'+b.targetWeight+' 斤</div>':'')+
+      (b.statusNote&&b.statusNote!=='在库'?'<div class="sub" style="color:var(--orange)">状态：'+esc(b.statusNote)+(b.borrowTo?'（'+esc(b.borrowTo)+'）':'')+'</div>':'')+
+      (b.note?'<div class="sub">备注：'+esc(b.note)+'</div>':'')+logsHtml+
+      '<div class="row" style="margin-top:8px;gap:6px">'+(kind==='consumable'?'<button class="btn sm outline" data-mopen="'+b.id+'">'+(b.openedAt?'取消在用':'拆封使用')+'</button>':'')+
+      (kind==='consumable'?'<button class="btn sm outline" data-mlow="'+b.id+'">'+(b.lowStock?'取消快没了':'快没了')+'</button>':'')+
+      '<button class="btn sm outline" data-mmove="'+b.id+'">移动/换用途</button>'+
+      '<button class="btn sm outline" data-medit="'+b.id+'">编辑</button><button class="btn sm danger" data-mexit="'+b.id+'">'+(kind==='consumable'?'用完/处理':'退场/处置')+'</button></div></div>';
+  });
+
+  openModal('物品详情',html,'<button class="btn block" id="gmPlus1">+1 补录同款</button><button class="btn block primary" id="gmShop">加入清单</button>');
+  document.querySelectorAll('[data-gidx]').forEach(function(el){el.onclick=function(){openGallery(allPhotos,parseInt(el.dataset.gidx,10));};});
+  document.getElementById('gmPlus1').onclick=function(){closeModal();openItemOverlay(null,groupId,head.catId,head);};
+  document.getElementById('gmShop').onclick=function(){
+    S.shopping.unshift({id:uid(),fromGroupId:groupId,catId:head.catId,name:head.name,brand:head.brand||'',spec:head.spec||'',unit:head.unit||'份',location:head.location||'',note:'',photos:(head.photos||[]).slice(0,1),addedAt:Date.now()});
+    saveData();closeModal();render();toast('已加入待买清单');
+  };
+  document.querySelectorAll('[data-mopen]').forEach(function(b){b.onclick=function(){var x=S.items.find(function(i){return i.id===b.dataset.mopen;});if(x){x.openedAt=x.openedAt?null:todayStr();saveData();openGroupModal(groupId,x.id);renderInventoryBody();}};});
+  document.querySelectorAll('[data-mlow]').forEach(function(b){b.onclick=function(){var x=S.items.find(function(i){return i.id===b.dataset.mlow;});if(x){x.lowStock=!x.lowStock;saveData();openGroupModal(groupId,x.id);renderInventoryBody();}};});
+  document.querySelectorAll('[data-mmove]').forEach(function(b){b.onclick=function(){var id=b.dataset.mmove;closeModal();openMoveItemModal(id);};});
+  document.querySelectorAll('[data-medit]').forEach(function(b){b.onclick=function(){var id=b.dataset.medit;closeModal();openItemOverlay(id);};});
+  document.querySelectorAll('[data-mexit]').forEach(function(b){b.onclick=function(){var id=b.dataset.mexit;closeModal();openExitModal(id);};});
+}
+
+/* ============================================================================
+   单件「移动 / 换用途」弹窗（分段接力记账 + 可选提前避雷）
+   ============================================================================ */
+function openMoveItemModal(itemId){
+  var it=S.items.find(function(x){return x.id===itemId;});if(!it)return;
+  var curPath=getNodePathStr(it.catId),seg0=it.segmentStartPct||0,targetId=it.catId;
+  var initPct=(it.initialUsedPct&&it.initialUsedPct>=seg0)?it.initialUsedPct:seg0;
+  var isBad=false;
+
+  function draw(){
+    var html='<div class="soft-box" style="margin-bottom:12px"><div><strong>'+esc(it.name)+'</strong> · 原价 '+(it.price!=null&&it.price!==''?(it.price+'元'):'待补')+'</div>'+
+      '<div class="sub" style="margin-top:2px">当前位置：'+esc(curPath)+(seg0>0?(' · 前面已结转 '+seg0+'%'):'')+'</div></div>'+
+      '<div class="field"><label>1. 要移动到哪个分类（实际用来干什么）</label>'+
+        '<div class="card" id="mvPickNode" style="padding:10px 12px;margin:0;background:var(--soft);cursor:pointer;display:flex;justify-content:space-between;align-items:center">'+
+        '<strong id="mvTargetPath" style="color:var(--primary)">'+(targetId===it.catId?'点此选择目标分类 ›':esc(getNodePathStr(targetId)))+'</strong><span class="btn sm outline">选分类</span></div></div>'+
+      '<div class="field"><label><span>2. 截至目前，这件累计已经用了多少 %</span><span class="sub" id="mvDeltaHint"></span></label>'+
+        '<div class="chip-wrap" style="margin-bottom:6px">'+
+          '<button type="button" class="chip" data-mvp="'+seg0+'">刚挪来/未动 ('+seg0+'%)</button>'+
+          (seg0<25?'<button type="button" class="chip" data-mvp="25">25%</button>':'')+
+          (seg0<50?'<button type="button" class="chip" data-mvp="50">一半 50%</button>':'')+
+          (seg0<75?'<button type="button" class="chip" data-mvp="75">75%</button>':'')+
+        '</div>'+
+        '<input class="inp" id="mvCurPct" type="number" min="'+seg0+'" max="99" value="'+initPct+'"></div>'+
+      '<div class="field"><label>移动 / 接力日期</label><input class="inp" id="mvDate" type="date" value="'+todayStr()+'"></div>'+
+      '<div class="card" style="background:var(--soft);padding:10px 12px;margin-bottom:0">'+
+        '<div class="row" style="justify-content:space-between"><span style="font-weight:600;font-size:calc(var(--fs)*0.86)">是因为难用/难吃才移走的（记避雷）</span><button type="button" class="switch'+(isBad?' on':'')+'" id="mvBadSw"></button></div>'+
+        '<input class="inp" id="mvReason" style="background:var(--card);margin-top:8px" placeholder="'+(isBad?'为什么难用/难吃？（将写入避雷提示）':'备注原因（选填，如：拿去擦桌/当洗手液更划算）')+'">'+
+      '</div>';
+
+    openModal('移动 / 换用途',html,'<button class="btn block" id="mvNo">取消</button><button class="btn block primary" id="mvOk">确认移动</button>');
+    function updateDelta(){
+      var p=parseFloat(document.getElementById('mvCurPct').value)||seg0;
+      p=Math.min(99,Math.max(seg0,p));
+      var d=Math.round((p-seg0)*10)/10,h=document.getElementById('mvDeltaHint');
+      document.querySelectorAll('[data-mvp]').forEach(function(c){c.classList.toggle('on',parseFloat(c.dataset.mvp)===p);});
+      if(d<=0)h.textContent='本段消耗 0%，整件直接移过去';
+      else{
+        var pr=parseFloat(it.price),pTxt=(!isNaN(pr)&&pr>0)?('约 '+(pr*d/100).toFixed(1)+'元 / '):'';
+        h.textContent='将给「'+getNode(it.catId).name+'」结转 '+pTxt+(d/100).toFixed(2)+' 份，剩余 '+(100-p)+'% 移入新分类';
+      }
+    }
+    updateDelta();
+    document.getElementById('mvPickNode').onclick=function(){
+      openNodePicker(targetId,function(nid){targetId=nid;initPct=parseFloat(document.getElementById('mvCurPct').value)||seg0;draw();});
+    };
+    document.querySelectorAll('[data-mvp]').forEach(function(c){c.onclick=function(){document.getElementById('mvCurPct').value=c.dataset.mvp;updateDelta();};});
+    document.getElementById('mvCurPct').oninput=updateDelta;
+    document.getElementById('mvBadSw').onclick=function(){isBad=!isBad;this.classList.toggle('on',isBad);document.getElementById('mvReason').placeholder=isBad?'为什么难用/难吃？（将写入避雷提示）':'备注原因（选填）';};
+    document.getElementById('mvNo').onclick=closeModal;
+    document.getElementById('mvOk').onclick=function(){
+      if(targetId===it.catId)return toast('请先选择一个不同的目标分类');
+      var curPct=parseFloat(document.getElementById('mvCurPct').value);
+      if(isNaN(curPct))curPct=seg0;
+      curPct=Math.min(99,Math.max(seg0,curPct));
+      var mvDate=document.getElementById('mvDate').value||todayStr();
+      var reason=document.getElementById('mvReason').value.trim();
+      var oldCatId=it.catId,oldName=getNode(oldCatId).name,newName=getNode(targetId).name,oldPath=getNodePathStr(oldCatId);
+      var deltaPct=Math.round((curPct-seg0)*100)/100;
+      var p=parseFloat(it.price),hasP=!isNaN(p)&&p>=0;
+
+      // 1. 若前一段有实际消耗，立刻把前一段的份数与金额记入旧分类账本
+      if(deltaPct>0){
+        var frac=deltaPct/100,segAmt=hasP?Math.round(p*frac*100)/100:null;
+        var stD=it.openedAt||it.boughtDate||mvDate;
+        var od=it.expiry?Math.max(0,daysBetween(it.expiry,mvDate)||0):0;
+        S.archive.unshift({
+          id:uid(),catId:oldCatId,name:it.name,brand:it.brand||'',spec:it.spec||'',unit:it.unit||'份',
+          price:segAmt,consumedAmt:segAmt,wastedAmount:0,portion:frac,exitType:'used',
+          boughtDate:it.boughtDate||'',openedAt:stD,finishedAt:mvDate,expiry:it.expiry||'',
+          overdueDays:od,unopenedWhenExpired:false,rating:'',
+          reviewNote:'分段消耗('+deltaPct+'%)，后移至['+newName+']'+(reason?'：'+reason:'')
+        });
+      }
+
+      // 2. 若勾选难用/难吃避雷，写一条纯避雷备忘（isAvoidNote=true，不重复算钱）
+      if(isBad){
+        S.archive.unshift({
+          id:uid(),isAvoidNote:true,catId:oldCatId,originPath:oldPath,name:it.name,brand:it.brand||'',
+          rating:'bad',finishedAt:mvDate,
+          reviewNote:(reason||'难用/不合用')+'，已移作['+newName+']消耗'+(hasP?'（原价'+p+'元）':'')
+        });
+      }
+
+      // 3. 更新这件物品归属、拆出新组、保留接力履历
+      if(!Array.isArray(it.moveLogs))it.moveLogs=[];
+      it.moveLogs.push({date:mvDate,fromId:oldCatId,fromName:oldName,toId:targetId,toName:newName,deltaPct:deltaPct,curPct:curPct,isBad:isBad,reason:reason});
+      it.catId=targetId;
+      it.groupId=uid(); // 从原同款组独立拆出，避免与原分类物品混淆
+      it.segmentStartPct=curPct;
+      if(curPct>0||it.openedAt){
+        it.openedAt=mvDate;
+        it.initialUsedPct=curPct>0?curPct:null;
+        it.pctUpdatedAt=curPct>0?mvDate:null;
+      }
+      if(isBad&&reason){it.note=(it.note?it.note+'；':'')+'避雷转用：'+reason;}
+
+      saveData();closeModal();render();
+      toast('已移至「'+newName+'」'+(deltaPct>0?'，前段已按比例入账':''));
+    };
+  }
+  draw();
+}
+
+function openExitModal(itemId){
+  var it=S.items.find(function(x){return x.id===itemId;});if(!it)return;
+  var seg0=it.segmentStartPct||0,remFactor=Math.max(0,(100-seg0)/100);
+  var rawPrice=parseFloat(it.price),hasP=!isNaN(rawPrice)&&rawPrice>0;
+  var remPrice=hasP?Math.round(rawPrice*remFactor*100)/100:0;
+  var html='';
+  var defRemPct=(it.initialUsedPct>seg0&&it.initialUsedPct<100)?Math.round((100-it.initialUsedPct)/remFactor):'';
+  if(seg0>0){
+    html+='<div class="soft-box" style="margin-bottom:10px">这件物品前面已结转 '+seg0+'%，本次结算剩余 '+(100-seg0)+'%'+(hasP?'（剩余价值 '+remPrice+' 元）':'')+'</div>';
+  }
+  if(S.settings.aiEnabled){
+    html+='<details class="fold" style="background:var(--soft)"><summary><span>'+ICO.spark+' AI 退场口述整理</span>'+ICO.chev+'</summary><div style="margin-top:8px"><textarea id="exVoice" style="background:var(--card)" placeholder="例如：这袋15块的饼干吃了三分之一不好吃扔了，以后离远点"></textarea><button class="btn sm primary" id="exVoiceGo" style="margin-top:6px">AI 自动填入下方</button></div></details>';
+  }
+  html+='<div class="field"><label>退场方式</label><div class="chip-wrap"><button type="button" class="chip on" data-xt="used">正常用完</button><button type="button" class="chip" data-xt="wasted">没用完扔掉/过期</button><button type="button" class="chip" data-xt="gifted">送人了</button></div></div>'+
+    '<div class="field" id="exWasteBox" style="display:none"><label>浪费了多少'+(hasP?'（本段余值 '+remPrice+' 元）':'（未记价）')+'</label><div class="chip-wrap" style="margin-bottom:6px"><button type="button" class="chip red" data-wp="100">全扔 100%</button><button type="button" class="chip red" data-wp="67">大半 2/3</button><button type="button" class="chip red" data-wp="50">一半 50%</button><button type="button" class="chip red" data-wp="33">少半 1/3</button></div><div class="row"><input class="inp" id="exPct" type="number" min="0" max="100" placeholder="'+(defRemPct?('约剩'+defRemPct+'%'):'百分比 %')+'" style="flex:1"><input class="inp" id="exAmt" type="number" step="0.1" min="0" placeholder="直接填浪费金额(元)" style="flex:1"></div></div>'+
+    '<div class="field"><label>用后评价（不强制）</label><div class="chip-wrap"><button type="button" class="chip" data-rt="good">会回购</button><button type="button" class="chip" data-rt="ok">一般 / 太贵</button><button type="button" class="chip red" data-rt="bad">离远点</button></div></div>'+
+    '<div class="field"><label>原因或心得备注</label><input class="inp" id="exNote" placeholder="如：味道刺鼻、尺码偏小"></div>'+
+    '<div class="field"><label>实际结束日期</label><input class="inp" id="exDate" type="date" value="'+todayStr()+'"></div>';
+
+  openModal('退场：'+it.name,html,'<button class="btn block" id="exNo">取消</button><button class="btn block primary" id="exOk">确认</button>');
+  var exitType='used',rating='';
+  document.querySelectorAll('[data-xt]').forEach(function(c){c.onclick=function(){
+    exitType=c.dataset.xt;document.querySelectorAll('[data-xt]').forEach(function(x){x.classList.toggle('on',x.dataset.xt===exitType);});
+    document.getElementById('exWasteBox').style.display=exitType==='used'?'none':'block';
+    if(exitType!=='used'&&defRemPct&&!document.getElementById('exPct').value){document.getElementById('exPct').value=defRemPct;document.getElementById('exPct').dispatchEvent(new Event('input'));}
+  };});
+  document.querySelectorAll('[data-wp]').forEach(function(c){c.onclick=function(){var p=parseInt(c.dataset.wp,10);document.getElementById('exPct').value=p;if(hasP)document.getElementById('exAmt').value=(remPrice*p/100).toFixed(2);document.querySelectorAll('[data-wp]').forEach(function(x){x.classList.toggle('on',x===c);});};});
+  document.getElementById('exPct').oninput=function(){var p=parseFloat(this.value);if(hasP&&!isNaN(p))document.getElementById('exAmt').value=(remPrice*Math.min(100,Math.max(0,p))/100).toFixed(2);};
+  document.querySelectorAll('[data-rt]').forEach(function(c){c.onclick=function(){rating=(rating===c.dataset.rt)?'':c.dataset.rt;document.querySelectorAll('[data-rt]').forEach(function(x){x.classList.toggle('on',x.dataset.rt===rating);});};});
+  var vg=document.getElementById('exVoiceGo');
+  if(vg)vg.onclick=function(){
+    var txt=document.getElementById('exVoice').value.trim();if(!txt)return toast('请先输入口述内容');
+    callPlatformAI('从退场口述提取JSON：{"exitType":"used或wasted或gifted","wastePct":0到100,"wasteAmt":数字或null,"rating":"good或ok或bad或空","note":"备注"}。文本：'+txt)
+    .then(function(d){if(d.exitType){var b=document.querySelector('[data-xt="'+d.exitType+'"]');if(b)b.click();}if(d.wastePct!=null){document.getElementById('exPct').value=d.wastePct;document.getElementById('exPct').dispatchEvent(new Event('input'));}if(d.wasteAmt!=null)document.getElementById('exAmt').value=d.wasteAmt;if(d.rating){var rb=document.querySelector('[data-rt="'+d.rating+'"]');if(rb)rb.click();}if(d.note)document.getElementById('exNote').value=d.note;toast('已自动填入');}).catch(function(e){toast('整理失败：'+e.message);});
+  };
+  document.getElementById('exNo').onclick=closeModal;
+  document.getElementById('exOk').onclick=function(){
+    var finDate=document.getElementById('exDate').value||todayStr(),pct=parseFloat(document.getElementById('exPct').value)||0,wAmt=parseFloat(document.getElementById('exAmt').value)||0,note=document.getElementById('exNote').value.trim();
+    if(exitType==='used'){
+      it.usedUp=true;it.finishedAt=finDate;it.rating=rating;it.reviewNote=note;saveData();closeModal();render();
+      var rem=S.items.filter(function(x){return !x.usedUp&&(x.groupId||x.id)===(it.groupId||it.id);}).length;
+      if(rem===0&&rating!=='bad'){
+        confirmModal('家里已用空','这件没有备用存货了，顺手加入待买清单吗？','加入清单').then(function(yes){
+          if(yes){S.shopping.unshift({id:uid(),fromGroupId:it.groupId||it.id,catId:it.catId,name:it.name,brand:it.brand||'',spec:it.spec||'',unit:it.unit||'份',location:it.location||'',note:'',photos:(it.photos||[]).slice(0,1),addedAt:Date.now()});saveData();render();toast('已加入清单');}
+        });
+      }else toast('已记用完，将在'+S.settings.autoArchiveDays+'天后转入账本');
+    }else{
+      archiveItemNow(it,exitType,finDate,pct,wAmt,rating,note);
+      S.items=S.items.filter(function(x){return x.id!==it.id;});
+      (it.photos||[]).forEach(safeDeleteUnusedPhoto);
+      saveData();closeModal();render();toast('已结算并记入账本');
+    }
+  };
+}
+
+function archiveItemNow(it,exitType,finDate,wastePct,wasteAmt,rating,note){
+  var seg0=it.segmentStartPct||0,remFactor=Math.max(0,(100-seg0)/100);
+  var rawP=parseFloat(it.price),hasP=!isNaN(rawP)&&rawP>=0;
+  var effP=hasP?Math.round(rawP*remFactor*100)/100:null;
+  var wAmt=wasteAmt>0?wasteAmt:(effP!=null&&wastePct>0?effP*(wastePct/100):0),consumed=effP!=null?Math.max(0,effP-wAmt):null;
+  if(exitType==='used'){wAmt=0;consumed=effP;}
+  var od=0,unopened=false;
+  if(it.expiry){var diff=daysBetween(it.expiry,finDate);if(diff>0){od=diff;if(!it.openedAt||it.openedAt>it.expiry)unopened=true;}}
+  var moveSuffix=(it.moveLogs&&it.moveLogs.length)?('（从['+it.moveLogs[0].fromName+']移来，本段结算'+(100-seg0)+'%）'):'';
+  var fullNote=[note||it.reviewNote||'',moveSuffix].filter(Boolean).join(' ');
+  S.archive.unshift({
+    id:it.id,catId:it.catId,name:it.name,brand:it.brand||'',spec:it.spec||'',unit:it.unit||'份',
+    price:effP,consumedAmt:consumed,wastedAmount:wAmt,portion:remFactor,exitType:exitType,
+    boughtDate:it.boughtDate||'',openedAt:it.openedAt||'',finishedAt:finDate,expiry:it.expiry||'',
+    overdueDays:od,unopenedWhenExpired:unopened,rating:rating||it.rating||'',reviewNote:fullNote
+  });
+  (it.photos||[]).forEach(safeDeleteUnusedPhoto);
+}
+
+/* 自由深度目录树选择器 */
+function openNodePicker(curId,onPick){
+  function draw(){
+    function buildList(pid,depth){
+      var kids=getChildren(pid),out='';
+      kids.forEach(function(n){
+        var pad=depth*14,hasKids=getChildren(n.id).length>0;
+        out+='<div class="row" style="justify-content:space-between;padding:8px 10px 8px '+(10+pad)+'px;margin-bottom:5px;border-radius:11px;background:'+(n.id===curId?'var(--primary-soft)':'var(--soft)')+'">'+
+          '<div style="flex:1;min-width:0;cursor:pointer" data-pk="'+n.id+'"><strong style="color:'+(n.id===curId?'var(--primary)':'inherit')+'">'+esc(n.name)+'</strong>'+(hasKids?' <span class="sub">('+getChildren(n.id).length+'支)</span>':'')+'</div>'+
+          '<button type="button" class="btn sm outline" data-pkadd="'+n.id+'">+子分支</button></div>'+buildList(n.id,depth+1);
+      });
+      return out;
+    }
+    openModal('选择归属分类（可点任意一层或新建分支）',buildList(null,0),'<button class="btn block" id="pkClose">取消</button>');
+    document.getElementById('pkClose').onclick=closeModal;
+    document.querySelectorAll('[data-pk]').forEach(function(el){el.onclick=function(){closeModal();onPick(el.dataset.pk);};});
+    document.querySelectorAll('[data-pkadd]').forEach(function(b){
+      b.onclick=function(e){
+        e.stopPropagation();var pid=b.dataset.pkadd;
+        inputModal('在「'+getNode(pid).name+'」下新建子分类','输入分支名称').then(function(name){
+          if(!name){openNodePicker(curId,onPick);return;}
+          var nn={id:'c_'+uid(),parentId:pid,name:name,kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''};
+          S.nodes.push(nn);saveData();curId=nn.id;closeModal();onPick(nn.id);toast('已新建并选中「'+name+'」');
+        });
+      };
+    });
+  }
+  draw();
+}
+
+/* ============================================================================
+   居中覆盖录入与编辑页
+   ============================================================================ */
+var _formPhotos=[];
+function openItemOverlay(editId,groupId,presetNodeId,cloneFrom){
+  var it=editId?S.items.find(function(x){return x.id===editId;}):null,base=it||cloneFrom||{};
+  var selNodeId=base.catId||presetNodeId||S.nodes[0].id;
+  _formPhotos=(it&&it.photos)?it.photos.slice():((cloneFrom&&cloneFrom.photos)?cloneFrom.photos.slice():[]);
+
+  var curYear=new Date().getFullYear(),years=[];for(var y=curYear;y<=curYear+6;y++)years.push(y);
+  var months=[1,2,3,4,5,6,7,8,9,10,11,12];
+  var html='<div class="card"><div class="field"><label>照片（拍照不自动调AI）</label><div class="row" style="margin-bottom:6px">'+
+    '<label class="btn sm">'+ICO.cam+' 拍照 / 选图<input type="file" accept="image/*" id="fmPhotoIn" multiple style="display:none"></label>'+
+    (S.settings.aiEnabled?'<button type="button" class="btn sm primary" id="fmAiImgBtn">'+ICO.spark+' AI 识图填表</button>':'')+'</div>'+
+    '<div class="photo-strip" id="fmPhotoStrip"></div></div>';
+
+  if(S.settings.aiEnabled){
+    html+='<details class="fold" style="background:var(--soft);margin-bottom:12px"><summary><span>'+ICO.spark+' AI 语音口述整理（增量覆盖）</span>'+ICO.chev+'</summary><div style="margin-top:8px">'+
+      '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="sub">当前模型：</span><button type="button" class="btn sm outline" id="fmPickModel" style="max-width:75%;height:auto;padding:4px 8px"><span class="model-full">'+esc(activeModelLabel())+'</span></button></div>'+
+      '<textarea id="fmVoiceTxt" style="background:var(--card)" placeholder="口述：立白洗衣液2份，2027年8月到期，后说的会覆盖对应字段"></textarea>'+
+      '<button type="button" class="btn sm primary" id="fmAiTxtBtn" style="margin-top:6px">AI 叠加整理</button></div></details>';
+  }
+
+  html+='<div class="card" id="fmCatPick" style="padding:11px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px">'+
+    '<div style="min-width:0"><div class="sub">归属分类（点此切换层级或当场建分支）</div><strong id="fmCatPath" style="color:var(--primary)">'+esc(getNodePathStr(selNodeId))+'</strong></div>'+
+    '<span class="btn sm outline">选择 ›</span></div>';
+
+  html+='<div class="card"><div class="field"><label>名称（唯一必填）</label><input class="inp" id="fmName" value="'+esc(it?it.name:(cloneFrom?cloneFrom.name:''))+'" placeholder="如：老坛酸菜面 / 无糖可乐 / 牛仔裤"></div>'+
+    '<div class="row"><div class="field" style="flex:2;min-width:165px"><label><span>数量（默认按份统计）</span>'+
+    (!it?'<button type="button" class="chip" id="fmPartialTog" style="padding:3px 9px;font-size:calc(var(--fs)*0.76)">这批已用掉一部分</button>':'')+'</label>'+
+    '<div id="fmNormalCntBox" class="row" style="flex-wrap:nowrap">'+
+      (it?'<input class="inp" disabled value="1" style="text-align:center">':'<button type="button" class="btn sm" id="cntMinus">-</button><input class="inp" id="fmCount" type="number" min="1" value="1" style="text-align:center;flex:1"><button type="button" class="btn sm primary" id="cntPlus">+1</button>')+
+    '</div>'+
+    (!it?'<div id="fmPartialBox" style="display:none;background:var(--soft);border-radius:12px;padding:9px 10px">'+
+      '<div class="row"><div style="flex:1"><div class="sub" style="margin-bottom:3px">当初一共买(份)</div><input class="inp" style="background:var(--card)" id="fmOrigTot" type="number" min="1" placeholder="如 24"></div>'+
+      '<div style="flex:1"><div class="sub" style="margin-bottom:3px">现在实际剩(份)</div><input class="inp" style="background:var(--card)" id="fmRemCnt" type="number" min="0" placeholder="如 4"></div></div>'+
+      '<div class="sub" id="fmPartHint" style="margin-top:5px">已用部分将按购入至今的天数均分入账</div></div>':'')+
+    '</div><div class="field" style="flex:1;min-width:85px"><label>单位(可改)</label><input class="inp" id="fmUnit" value="'+esc(base.unit||'份')+'" style="text-align:center"></div></div>'+
+
+    '<div class="row"><div class="field" style="flex:1.3;min-width:160px"><label>购入日期</label><input class="inp" id="fmBought" type="date" value="'+esc(it?(it.boughtDate||''):todayStr())+'">'+
+    '<div class="chip-wrap" style="margin-top:6px"><button type="button" class="chip" id="bdToday">今天</button><button type="button" class="chip" id="bdYest">昨天</button><button type="button" class="chip" id="bdForget">不记得</button></div></div>'+
+    '<div class="field" style="flex:1;min-width:130px" id="fmOpenBox"><label>是否已拆封在用</label><div class="row" style="height:42px"><button type="button" class="switch'+(it&&it.openedAt?' on':'')+'" id="fmOpenSw"></button><span class="sub" id="fmOpenTxt">'+(it&&it.openedAt?'在用':'未拆')+'</span></div>'+
+    '<input class="inp" id="fmOpenedDate" type="date" value="'+esc(it&&it.openedAt?it.openedAt:'')+'" style="margin-top:6px;display:'+(it&&it.openedAt?'block':'none')+'"></div></div>'+
+
+    '<div class="soft-box" id="fmPctBox" style="margin-bottom:0;display:'+(it&&it.openedAt?'block':'none')+'">'+
+      '<div class="field" style="margin-bottom:0"><label><span>单瓶已用大约多少 %（选填，不强迫）</span><span class="sub" id="fmPctHint"></span></label>'+
+      '<div class="chip-wrap" style="margin-bottom:6px">'+
+        '<button type="button" class="chip" data-upct="">不记</button><button type="button" class="chip" data-upct="25">25%</button>'+
+        '<button type="button" class="chip" data-upct="50">半瓶 50%</button><button type="button" class="chip" data-upct="75">75%</button><button type="button" class="chip" data-upct="90">快空 90%</button>'+
+      '</div><input class="inp" style="background:var(--card)" id="fmUsedPct" type="number" min="0" max="99" value="'+(it&&it.initialUsedPct?it.initialUsedPct:'')+'" placeholder="输入 1~99（填了拆封日期会自动推算剩几天）"></div></div></div>';
+
+  html+='<div class="card" id="fmConsBlock"><div class="field" style="margin-bottom:6px"><label>到期日（可直接输8位数字如 20290815 或点选年月）</label>'+
+    '<div class="row"><input class="inp" id="fmExpQuick" inputmode="numeric" maxlength="8" placeholder="输 20290815" style="flex:1"><input class="inp" id="fmExpiry" type="date" value="'+esc(it?it.expiry:'')+'" style="flex:1.1"><button type="button" class="btn sm" id="fmClrExp">清空</button></div>'+
+    '<div class="chip-wrap" style="margin-top:7px" id="expYrChips">'+years.map(function(yr){return '<button type="button" class="chip" data-eyr="'+yr+'">'+yr+'</button>';}).join('')+'</div>'+
+    '<div class="chip-wrap" style="margin-top:5px" id="expMoChips">'+months.map(function(mo){return '<button type="button" class="chip" data-emo="'+mo+'">'+mo+'月</button>';}).join('')+'</div></div></div>';
+
+  html+='<div class="card" id="fmDurBlock" style="display:none"><div class="field"><label>物品状态</label><div class="chip-wrap" id="fmStatusChips"></div>'+
+    '<input class="inp" id="fmBorrowTo" placeholder="借给谁了（选填）" value="'+esc(it?it.borrowTo||'':'')+'" style="margin-top:6px;display:'+(it&&it.statusNote==='借出'?'block':'none')+'"></div>'+
+    '<div class="field" style="margin-bottom:0"><label>目标可穿体重（斤，选填）</label><input class="inp" id="fmWeight" type="number" step="0.5" value="'+esc(it?it.targetWeight||'':'')+'" placeholder="如：105"></div></div>';
+
+  html+='<div class="card"><div class="row"><div class="field" style="flex:1.2;min-width:165px"><label><span id="fmPriceLbl">每份价格(元，可留空)</span>'+
+    (!it?'<button type="button" class="chip" id="fmPriceModeBtn" style="padding:2px 8px;font-size:calc(var(--fs)*0.75)">填整批总价</button>':'')+'</label>'+
+    '<input class="inp" id="fmPrice" type="number" step="0.01" value="'+(it&&it.price!=null?it.price:'')+'">'+
+    '<div class="sub" id="fmPriceCalc" style="margin-top:3px"></div></div>'+
+    '<div class="field" style="flex:1;min-width:110px"><label>购买渠道</label><input class="inp" id="fmChannel" value="'+esc(it?it.channel||'':'')+'" placeholder="淘宝/超市"></div></div>'+
+    '<div class="field"><label>存放位置（自己建过才出现）</label><input class="inp" id="fmLoc" value="'+esc(base.location||'')+'" placeholder="直接填写保存后自动加入常用位置">'+
+    '<div class="chip-wrap" id="fmLocChips" style="margin-top:6px"></div></div>'+
+    '<div class="field"><label>备注</label><input class="inp" id="fmNote" value="'+esc(it?it.note||'':'')+'" placeholder="选填"></div>'+
+    '<details class="fold" style="background:var(--soft);margin-bottom:10px"><summary><span>选填：单品预警天数 / 每日定量消耗</span>'+ICO.chev+'</summary><div class="row" style="margin-top:8px">'+
+      '<div class="field" style="flex:1;margin:0"><label>提前提醒(天)</label><input class="inp" style="background:var(--card)" id="fmWarnD" type="number" value="'+(it&&it.warnDays?it.warnDays:'')+'" placeholder="留空则默认"></div>'+
+      '<div class="field" style="flex:1;margin:0"><label>每日消耗(份/包)</label><input class="inp" style="background:var(--card)" id="fmDaily" type="number" step="0.1" value="'+(it&&it.dailyConsume?it.dailyConsume:'')+'"></div>'+
+      '<div class="field" style="flex:1;margin:0"><label>内含总数</label><input class="inp" style="background:var(--card)" id="fmTotalU" type="number" step="1" value="'+(it&&it.totalUnits?it.totalUnits:'')+'"></div>'+
+    '</div></details>'+
+    '<div class="field" style="margin-bottom:0"><label>标签（可同时贴多张，用于重合筛选）</label><div class="chip-wrap" id="fmTagChips"></div>'+
+    '<div class="row" style="margin-top:7px"><input class="inp" id="fmNewTag" placeholder="输入标签如：速食、无糖、130斤" style="flex:1"><button type="button" class="btn sm" id="fmAddTagBtn">添加标签</button></div></div></div>';
+
+  openOverlay(it?'编辑物品':(groupId?'+1 补录同款':'记一件物品'),html,saveForm);
+
+  var selTags=(base.tags||[]).slice(),selStatus=it?(it.statusNote||'在库'):'在库',isOpened=!!(it&&it.openedAt);
+  var isPartial=false,priceByTotal=false;
+  var expYear=it&&it.expiry?parseInt(it.expiry.slice(0,4),10):curYear,expMonth=it&&it.expiry?parseInt(it.expiry.slice(5,7),10):null;
+
+  function drawPhotos(){
+    var s=document.getElementById('fmPhotoStrip');
+    s.innerHTML=_formPhotos.map(function(pid,idx){return '<div class="photo-item"><img src="'+(mediaCache.get(pid)||'')+'"><button type="button" class="photo-del" data-pdel="'+idx+'">×</button></div>';}).join('');
+    s.querySelectorAll('[data-pdel]').forEach(function(b){b.onclick=function(){_formPhotos.splice(parseInt(b.dataset.pdel,10),1);drawPhotos();};});
+  }
+  drawPhotos();
+  function drawLocs(){
+    var w=document.getElementById('fmLocChips');
+    w.innerHTML=S.locations.map(function(l){return '<button type="button" class="chip" data-loc="'+esc(l)+'">'+esc(l)+'</button>';}).join('');
+    w.querySelectorAll('[data-loc]').forEach(function(c){c.onclick=function(){document.getElementById('fmLoc').value=c.dataset.loc;};});
+  }
+  drawLocs();
+  function drawTags(){
+    var w=document.getElementById('fmTagChips');
+    w.innerHTML=S.tags.length?S.tags.map(function(tg){return '<button type="button" class="chip'+(selTags.indexOf(tg)>=0?' on':'')+'" data-tg="'+esc(tg)+'">'+esc(tg)+'</button>';}).join(''):'<span class="sub">还没有标签，在下面输入添加</span>';
+    w.querySelectorAll('[data-tg]').forEach(function(c){c.onclick=function(){var t=c.dataset.tg,i=selTags.indexOf(t);if(i>=0)selTags.splice(i,1);else selTags.push(t);drawTags();};});
+  }
+  drawTags();
+  function drawStatus(){
+    var w=document.getElementById('fmStatusChips');
+    w.innerHTML=['在库','使用中','洗净收起','送洗/维修','借出'].map(function(st){return '<button type="button" class="chip'+(selStatus===st?' on':'')+'" data-st="'+st+'">'+st+'</button>';}).join('');
+    w.querySelectorAll('[data-st]').forEach(function(c){c.onclick=function(){selStatus=c.dataset.st;document.getElementById('fmBorrowTo').style.display=selStatus==='借出'?'block':'none';drawStatus();};});
+  }
+  drawStatus();
+
+  function syncRole(){
+    var kind=nodeKind(selNodeId);
+    document.getElementById('fmCatPath').textContent=getNodePathStr(selNodeId);
+    document.getElementById('fmConsBlock').style.display=kind==='consumable'?'block':'none';
+    document.getElementById('fmOpenBox').style.display=kind==='consumable'?'block':'none';
+    document.getElementById('fmPctBox').style.display=(kind==='consumable'&&isOpened&&!isPartial)?'block':'none';
+    document.getElementById('fmDurBlock').style.display=kind==='consumable'?'none':'block';
+  }
+  syncRole();
+  document.getElementById('fmCatPick').onclick=function(){openNodePicker(selNodeId,function(nid){selNodeId=nid;syncRole();});};
+
+  function getTotalDenom(){
+    if(it)return 1;
+    if(isPartial)return Math.max(1,parseInt(document.getElementById('fmOrigTot').value,10)||1);
+    return Math.max(1,parseInt(document.getElementById('fmCount').value,10)||1);
+  }
+  function updatePriceCalc(){
+    var raw=document.getElementById('fmPrice').value.trim(),el=document.getElementById('fmPriceCalc');
+    if(!priceByTotal||raw===''){el.textContent='';return;}
+    var v=parseFloat(raw),d=getTotalDenom();
+    if(!isNaN(v)&&v>=0)el.textContent='共 '+d+' 份，折合每份 '+(Math.round((v/d)*100)/100)+' 元';
+  }
+  if(!it){
+    document.getElementById('cntMinus').onclick=function(){var e=document.getElementById('fmCount');e.value=Math.max(1,(parseInt(e.value,10)||1)-1);updatePriceCalc();};
+    document.getElementById('cntPlus').onclick=function(){var e=document.getElementById('fmCount');e.value=(parseInt(e.value,10)||1)+1;updatePriceCalc();};
+    document.getElementById('fmCount').oninput=updatePriceCalc;
+    document.getElementById('fmPartialTog').onclick=function(){
+      isPartial=!isPartial;this.classList.toggle('on',isPartial);
+      document.getElementById('fmNormalCntBox').style.display=isPartial?'none':'flex';
+      document.getElementById('fmPartialBox').style.display=isPartial?'block':'none';
+      if(isPartial&&!isOpened){document.getElementById('fmOpenSw').click();}
+      syncRole();updatePriceCalc();
+    };
+    ['fmOrigTot','fmRemCnt'].forEach(function(id){
+      document.getElementById(id).oninput=function(){
+        var o=parseInt(document.getElementById('fmOrigTot').value,10)||0,r=parseInt(document.getElementById('fmRemCnt').value,10)||0;
+        var u=Math.max(0,o-r);
+        document.getElementById('fmPartHint').textContent=o>0?('将自动把已用的 '+u+' 份按天均分入账，库房保留 '+r+' 份'):'已用部分将按购入至今的天数均分入账';
+        updatePriceCalc();
+      };
+    });
+    document.getElementById('fmPriceModeBtn').onclick=function(){
+      priceByTotal=!priceByTotal;this.classList.toggle('on',priceByTotal);
+      document.getElementById('fmPriceLbl').textContent=priceByTotal?'整批总价(元，自动折单份)':'每份价格(元，可留空)';
+      this.textContent=priceByTotal?'改填每份单价':'填整批总价';
+      updatePriceCalc();
+    };
+    document.getElementById('fmPrice').oninput=updatePriceCalc;
+  }
+
+  function updatePctHint(){
+    var p=parseFloat(document.getElementById('fmUsedPct').value),od=document.getElementById('fmOpenedDate').value,h=document.getElementById('fmPctHint');
+    document.querySelectorAll('[data-upct]').forEach(function(c){c.classList.toggle('on',c.dataset.upct===(isNaN(p)?'':String(p)));});
+    if(isNaN(p)||p<=0||p>=100){h.textContent='';return;}
+    if(!od){h.textContent='将显示：约剩 '+(100-p)+'%';return;}
+    var seg0=(it&&it.segmentStartPct)?it.segmentStartPct:0;
+    if(p<=seg0){h.textContent='前段已结转'+seg0+'%';return;}
+    var elap=Math.max(1,(daysBetween(od,todayStr())||0)+1),rate=(p-seg0)/elap,rem=Math.max(0,Math.round((100-p)/rate));
+    h.textContent='按本段已用'+elap+'天推算，约剩 '+rem+' 天';
+  }
+  document.querySelectorAll('[data-upct]').forEach(function(c){c.onclick=function(){document.getElementById('fmUsedPct').value=c.dataset.upct;updatePctHint();};});
+  document.getElementById('fmUsedPct').oninput=updatePctHint;
+  document.getElementById('fmOpenedDate').onchange=updatePctHint;
+  updatePctHint();
+
+  document.getElementById('bdToday').onclick=function(){document.getElementById('fmBought').value=todayStr();};
+  document.getElementById('bdYest').onclick=function(){document.getElementById('fmBought').value=offsetDateStr(-1);};
+  document.getElementById('bdForget').onclick=function(){document.getElementById('fmBought').value='';};
+  document.getElementById('fmOpenSw').onclick=function(){
+    isOpened=!isOpened;this.classList.toggle('on',isOpened);
+    document.getElementById('fmOpenTxt').textContent=isOpened?'在用':'未拆';
+    var od=document.getElementById('fmOpenedDate');od.style.display=isOpened?'block':'none';
+    if(isOpened&&!od.value)od.value=document.getElementById('fmBought').value||todayStr();
+    syncRole();updatePctHint();
+  };
+
+  function syncExpQuick(){
+    if(expYear&&expMonth){
+      var last=new Date(expYear,expMonth,0).getDate();
+      var curD=document.getElementById('fmExpiry').value?parseInt(document.getElementById('fmExpiry').value.slice(8,10),10):last;
+      document.getElementById('fmExpiry').value=expYear+'-'+String(expMonth).padStart(2,'0')+'-'+String(Math.min(last,curD)).padStart(2,'0');
+    }
+    document.querySelectorAll('[data-eyr]').forEach(function(b){b.classList.toggle('on',parseInt(b.dataset.eyr,10)===expYear);});
+    document.querySelectorAll('[data-emo]').forEach(function(b){b.classList.toggle('on',parseInt(b.dataset.emo,10)===expMonth);});
+  }
+  document.querySelectorAll('[data-eyr]').forEach(function(b){b.onclick=function(){expYear=parseInt(b.dataset.eyr,10);syncExpQuick();};});
+  document.querySelectorAll('[data-emo]').forEach(function(b){b.onclick=function(){expMonth=parseInt(b.dataset.emo,10);syncExpQuick();};});
+  document.getElementById('fmExpQuick').oninput=function(){
+    var v=this.value.replace(/\D/g,'');
+    if(v.length===8){var ds=v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8);if(!isNaN(new Date(ds+'T00:00:00'))){document.getElementById('fmExpiry').value=ds;expYear=parseInt(v.slice(0,4),10);expMonth=parseInt(v.slice(4,6),10);syncExpQuick();}}
+  };
+  document.getElementById('fmClrExp').onclick=function(){document.getElementById('fmExpiry').value='';document.getElementById('fmExpQuick').value='';expMonth=null;syncExpQuick();};
+
+  document.getElementById('fmPhotoIn').onchange=function(){
+    var files=Array.prototype.slice.call(this.files||[]);
+    (function next(idx){
+      if(idx>=files.length)return;
+      readImageDataUrl(files[idx]).then(function(raw){return S.settings.enableCrop?cropImageModal(raw):scaleCompressDataUrl(raw);})
+      .then(function(u){var pid='ph_'+uid();return idbPut('photos',pid,u).then(function(){_formPhotos.push(pid);drawPhotos();next(idx+1);});});
+    })(0);
+    this.value='';
+  };
+  document.getElementById('fmAddTagBtn').onclick=function(){
+    var val=document.getElementById('fmNewTag').value.trim();if(!val)return;
+    if(S.tags.indexOf(val)<0)S.tags.push(val);if(selTags.indexOf(val)<0)selTags.push(val);
+    document.getElementById('fmNewTag').value='';saveData();drawTags();
+  };
+
+  var aiImg=document.getElementById('fmAiImgBtn'),aiTxt=document.getElementById('fmAiTxtBtn'),pm=document.getElementById('fmPickModel');
+  if(pm)pm.onclick=function(){openModelSwitcher(function(){var el=document.getElementById('fmPickModel');if(el)el.querySelector('.model-full').textContent=activeModelLabel();});};
+  if(aiImg)aiImg.onclick=function(){
+    if(!_formPhotos.length)return toast('请先拍照或选图');
+    var u=mediaCache.get(_formPhotos[0]);if(!u)return toast('图片读取失败');
+    toast('正在识图…');
+    callPlatformAI('识别物品并只返回JSON(不输出废话)：{"name":"","brand":"","spec":"","expiry":"YYYY-MM-DD或空","unit":""}',u)
+    .then(function(d){applyInc(d);toast('识图完成');}).catch(function(e){toast('识图失败：'+e.message);});
+  };
+  if(aiTxt)aiTxt.onclick=function(){
+    var txt=document.getElementById('fmVoiceTxt').value.trim();if(!txt)return toast('请先输入口述文字');
+    toast('正在整理…');
+    callPlatformAI('提取物品信息，未提及的字段留空或null，只返回JSON：{"name":"","brand":"","spec":"","count":null,"unit":"","expiry":"YYYY-MM-DD或空","dates":["YYYY-MM-DD"],"price":null,"location":"","tags":[]}。文本：'+txt)
+    .then(function(d){applyInc(d);toast('已叠加更新字段');}).catch(function(e){toast('整理失败：'+e.message);});
+  };
+  function applyInc(d){
+    if(d.name)document.getElementById('fmName').value=d.name;
+    if(d.brand)window._aiBrand=d.brand;
+    if(d.expiry)document.getElementById('fmExpiry').value=d.expiry;
+    if(Array.isArray(d.dates)&&d.dates.length&&d.dates[0])document.getElementById('fmExpiry').value=d.dates[0];
+    if(d.price!=null&&d.price!=='')document.getElementById('fmPrice').value=d.price;
+    if(d.location)document.getElementById('fmLoc').value=d.location;
+    if(d.unit)document.getElementById('fmUnit').value=d.unit;
+    var ce=document.getElementById('fmCount');if(ce&&d.count>0)ce.value=d.count;
+    if(Array.isArray(d.tags)&&d.tags.length){d.tags.forEach(function(tg){if(S.tags.indexOf(tg)<0)S.tags.push(tg);if(selTags.indexOf(tg)<0)selTags.push(tg);});drawTags();}
+    if(Array.isArray(d.dates)&&d.dates.length>1)window._batchDates=d.dates;
+  }
+
+  function saveForm(){
+    var name=document.getElementById('fmName').value.trim();if(!name)return toast('请先填物品名称');
+    var loc=document.getElementById('fmLoc').value.trim();if(loc&&S.locations.indexOf(loc)<0)S.locations.push(loc);
+    var pRaw=document.getElementById('fmPrice').value.trim(),pVal=pRaw===''?null:parseFloat(pRaw);
+    if(pVal!=null&&priceByTotal){var dm=getTotalDenom();pVal=Math.round((pVal/dm)*100)/100;}
+    var usedPctRaw=parseFloat(document.getElementById('fmUsedPct').value);
+    var usedPct=(isOpened&&!isPartial&&!isNaN(usedPctRaw)&&usedPctRaw>0&&usedPctRaw<100)?usedPctRaw:null;
+    var pctAt=usedPct?((it&&it.initialUsedPct===usedPct&&it.pctUpdatedAt)?it.pctUpdatedAt:todayStr()):null;
+
+    var obj={
+      catId:selNodeId,name:name,brand:window._aiBrand||(base.brand||''),spec:base.spec||'',
+      unit:document.getElementById('fmUnit').value.trim()||'份',expiry:document.getElementById('fmExpiry').value,
+      openedAt:isOpened?(document.getElementById('fmOpenedDate').value||todayStr()):null,
+      initialUsedPct:usedPct,pctUpdatedAt:pctAt,
+      boughtDate:document.getElementById('fmBought').value,price:pVal,channel:document.getElementById('fmChannel').value.trim(),
+      location:loc,tags:selTags.slice(),statusNote:selStatus,borrowTo:selStatus==='借出'?document.getElementById('fmBorrowTo').value.trim():'',
+      targetWeight:parseFloat(document.getElementById('fmWeight').value)||null,warnDays:parseInt(document.getElementById('fmWarnD').value,10)||null,
+      dailyConsume:parseFloat(document.getElementById('fmDaily').value)||null,totalUnits:parseFloat(document.getElementById('fmTotalU').value)||null,
+      note:document.getElementById('fmNote').value.trim(),photos:_formPhotos.slice()
+    };
+    window._aiBrand=null;
+    if(it){Object.assign(it,obj);saveData();closeOverlay();render();toast('已保存修改');return;}
+
+    var gid=groupId||uid();
+    if(isPartial){
+      var origTot=parseInt(document.getElementById('fmOrigTot').value,10)||0;
+      var remCnt=parseInt(document.getElementById('fmRemCnt').value,10);
+      if(origTot<1||isNaN(remCnt)||remCnt<0||remCnt>origTot)return toast('请正确填写当初购买和现在剩余份数');
+      var usedCnt=origTot-remCnt;
+      if(usedCnt>0){
+        var startD=obj.openedAt||obj.boughtDate||todayStr(),endD=todayStr();
+        var totIncDays=Math.max(1,(daysBetween(startD,endD)||0)+1);
+        for(var k=0;k<usedCnt;k++){
+          var sOff=Math.floor(k*totIncDays/usedCnt),eOff=Math.max(sOff,Math.floor((k+1)*totIncDays/usedCnt)-1);
+          var opD=addDaysToStr(startD,sOff),fnD=addDaysToStr(startD,eOff);
+          var od=obj.expiry?Math.max(0,daysBetween(obj.expiry,fnD)||0):0;
+          S.archive.unshift({id:uid(),catId:obj.catId,name:obj.name,brand:obj.brand,spec:obj.spec,unit:obj.unit,price:obj.price,consumedAmt:obj.price,wastedAmount:0,portion:1,exitType:'used',boughtDate:obj.boughtDate,openedAt:opD,finishedAt:fnD,expiry:obj.expiry,overdueDays:od,unopenedWhenExpired:false,rating:'',reviewNote:'旧货补录已用部分'});
+        }
+      }
+      if(remCnt===0){
+        _formPhotos.forEach(safeDeleteUnusedPhoto);
+        saveData();closeOverlay();render();toast('已将全部 '+usedCnt+' 份记入账本');return;
+      }
+      if(remCnt===1){
+        S.items.push(Object.assign({id:uid(),groupId:gid,addedAt:Date.now(),usedUp:false,lowStock:false,segmentStartPct:0,moveLogs:[]},obj));
+        saveData();closeOverlay();render();toast('已入账 '+usedCnt+' 份，库房留存 1 份');
+      }else{
+        openBatchDateModal(remCnt,obj,gid,[],usedCnt);
+      }
+      return;
+    }
+
+    var cnt=Math.max(1,parseInt(document.getElementById('fmCount').value,10)||1);
+    if(cnt===1){
+      S.items.push(Object.assign({id:uid(),groupId:gid,addedAt:Date.now(),usedUp:false,lowStock:false,segmentStartPct:0,moveLogs:[]},obj));
+      saveData();closeOverlay();render();toast('已加入库房');
+    }else{
+      var bd=window._batchDates||[];window._batchDates=null;
+      openBatchDateModal(cnt,obj,gid,bd,0);
+    }
+  }
+}
+
+function openBatchDateModal(cnt,baseObj,gid,preset,archivedCnt){
+  var rows='';
+  for(var i=0;i<cnt;i++)rows+='<div class="row" style="margin-bottom:8px"><span style="width:52px;font-weight:700">第'+(i+1)+'份</span><input class="inp bdate-in" type="date" value="'+esc(preset[i]||baseObj.expiry||'')+'" style="flex:1"></div>';
+  openModal('设置剩余 '+cnt+' 份的到期日','<div class="row" style="margin-bottom:10px"><button class="btn sm" id="bSame">全部设为第1份日期</button></div>'+rows,
+    '<button class="btn block" id="bNo">取消</button><button class="btn block primary" id="bOk">全部存入</button>');
+  document.getElementById('bSame').onclick=function(){var f=document.querySelector('.bdate-in').value;document.querySelectorAll('.bdate-in').forEach(function(x){x.value=f;});};
+  document.getElementById('bNo').onclick=closeModal;
+  document.getElementById('bOk').onclick=function(){
+    document.querySelectorAll('.bdate-in').forEach(function(inp,idx){
+      var item=Object.assign({id:uid(),groupId:gid,addedAt:Date.now()+idx,usedUp:false,lowStock:false,segmentStartPct:0,moveLogs:[]},baseObj,{expiry:inp.value});
+      if(idx>0&&archivedCnt>0)item.openedAt=null;
+      S.items.push(item);
+    });
+    saveData();closeModal();closeOverlay();render();
+    toast(archivedCnt?('已入账 '+archivedCnt+' 份，库房留存 '+cnt+' 份'):'已全部存入库房');
+  };
+}
+
+/* ============================================================================
+   2. 清单视图（待买清单 + 随手记便签合一）
+   ============================================================================ */
+function renderShopping(){
+  var v=document.getElementById('view');
+  var html='<div class="row" style="margin-bottom:10px">'+
+    '<button class="pill'+(listTab==='shop'?' on':'')+'" id="ltShop">待买清单 ('+S.shopping.length+')</button>'+
+    '<button class="pill'+(listTab==='memo'?' on':'')+'" id="ltMemo">随手记便签 ('+S.memos.length+')</button></div>';
+
+  if(listTab==='shop'){
+    if(!S.shopping.length)html+='<div class="card empty">待买清单是空的，点右上角「加待买」或从库房加入</div>';
+    S.shopping.forEach(function(sp){
+      var pId=(sp.photos&&sp.photos[0])||'';
+      var thumb=pId&&mediaCache.get(pId)?'<div class="thumb"><img src="'+mediaCache.get(pId)+'"></div>':'';
+      html+='<div class="item-row" style="cursor:default">'+thumb+'<div class="item-body"><div class="item-name">'+esc(sp.name)+'</div>'+
+        '<div class="item-meta">'+[sp.brand,sp.spec,sp.location,sp.note].filter(Boolean).map(esc).join(' · ')+'</div>'+
+        '<div class="row" style="margin-top:8px"><button class="btn sm primary" data-buy="'+sp.id+'">买到了 · 转入库房</button><button class="btn sm" data-spdel="'+sp.id+'">移除</button></div></div></div>';
+    });
+  }else{
+    if(!S.memos.length)html+='<div class="card empty">随手记是空的，可以记尺码、心得或杂事，并导出 TXT</div>';
+    S.memos.forEach(function(m){
+      html+='<div class="card"><div style="font-weight:700;margin-bottom:4px">'+esc(m.title||'随手记')+'</div>'+
+        '<div style="white-space:pre-wrap;line-height:1.65;margin-bottom:9px">'+esc(m.body)+'</div>'+
+        '<div class="row" style="justify-content:space-between"><span class="sub">'+esc(tsToDate(m.updatedAt))+'</span>'+
+        '<div class="row" style="gap:6px"><button class="btn sm" data-mtxt="'+m.id+'">导TXT</button><button class="btn sm" data-medit="'+m.id+'">编辑</button><button class="btn sm danger" data-mdel="'+m.id+'">删</button></div></div></div>';
+    });
+  }
+  v.innerHTML=html;
+  document.getElementById('ltShop').onclick=function(){listTab='shop';render();};
+  document.getElementById('ltMemo').onclick=function(){listTab='memo';render();};
+  v.querySelectorAll('[data-spdel]').forEach(function(b){
+    b.onclick=function(){var x=S.shopping.find(function(s){return s.id===b.dataset.spdel;});S.shopping=S.shopping.filter(function(s){return s.id!==b.dataset.spdel;});if(x)(x.photos||[]).forEach(safeDeleteUnusedPhoto);saveData();render();};
+  });
+  v.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){openBuyModal(b.dataset.buy);};});
+  v.querySelectorAll('[data-medit]').forEach(function(b){b.onclick=function(){openMemoOverlay(b.dataset.medit);};});
+  v.querySelectorAll('[data-mdel]').forEach(function(b){b.onclick=function(){S.memos=S.memos.filter(function(x){return x.id!==b.dataset.mdel;});saveData();render();};});
+  v.querySelectorAll('[data-mtxt]').forEach(function(b){
+    b.onclick=function(){var m=S.memos.find(function(x){return x.id===b.dataset.mtxt;});if(m)downloadBlob(new Blob([(m.title?m.title+'\n\n':'')+m.body],{type:'text/plain;charset=utf-8'}),(m.title||'随手记')+'_'+todayStr()+'.txt');};
+  });
+}
+
+function openShopForm(){
+  var pids=[];
+  openModal('添加待买物品',
+    '<div class="field"><label>照片（选填，不加就不占图位）</label><div class="row" style="margin-bottom:6px"><label class="btn sm">'+ICO.cam+' 拍照/选图<input type="file" accept="image/*" id="spPhotoIn" style="display:none"></label></div><div class="photo-strip" id="spPhotoStrip"></div></div>'+
+    '<div class="field"><label>名称（必填）</label><input class="inp" id="spName" placeholder="如：立白洗衣液"></div>'+
+    '<div class="row"><div class="field" style="flex:1"><label>牌子</label><input class="inp" id="spBrand"></div><div class="field" style="flex:1"><label>规格</label><input class="inp" id="spSpec"></div></div>'+
+    '<div class="field"><label>备注（参考价/去哪买）</label><input class="inp" id="spNote"></div>',
+    '<button class="btn block" id="spNo">取消</button><button class="btn block primary" id="spOk">加入清单</button>');
+  document.getElementById('spPhotoIn').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    readImageDataUrl(f).then(function(r){return S.settings.enableCrop?cropImageModal(r):scaleCompressDataUrl(r);}).then(function(u){
+      var pid='ph_'+uid();return idbPut('photos',pid,u).then(function(){pids=[pid];document.getElementById('spPhotoStrip').innerHTML='<div class="photo-item"><img src="'+u+'"></div>';});
+    });
+  };
+  document.getElementById('spNo').onclick=closeModal;
+  document.getElementById('spOk').onclick=function(){
+    var n=document.getElementById('spName').value.trim();if(!n)return toast('请填名称');
+    S.shopping.unshift({id:uid(),fromGroupId:null,catId:S.nodes[0].id,name:n,brand:document.getElementById('spBrand').value.trim(),spec:document.getElementById('spSpec').value.trim(),unit:'份',location:'',note:document.getElementById('spNote').value.trim(),photos:pids,addedAt:Date.now()});
+    saveData();closeModal();render();toast('已加入待买清单');
+  };
+}
+
+function openBuyModal(spId){
+  var sp=S.shopping.find(function(x){return x.id===spId;});if(!sp)return;
+  openModal('买到了：'+sp.name,
+    '<div class="soft-box" style="margin-bottom:10px">自动继承原分类、牌子、位置和照片。</div>'+
+    '<div class="field"><label>实付单价(元，可留空)</label><input class="inp" id="byP" type="number" step="0.01"></div>'+
+    '<div class="field"><label>购入数量(份)</label><input class="inp" id="byC" type="number" min="1" value="1"></div>'+
+    '<div class="field"><label>新到期日(输8位数字如20290815或点选)</label><div class="row"><input class="inp" id="byQ" inputmode="numeric" maxlength="8" placeholder="20290815" style="flex:1"><input class="inp" id="byE" type="date" style="flex:1.1"></div></div>',
+    '<button class="btn block" id="byNo">取消</button><button class="btn block primary" id="byOk">转入库房</button>');
+  document.getElementById('byQ').oninput=function(){var v=this.value.replace(/\D/g,'');if(v.length===8)document.getElementById('byE').value=v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8);};
+  document.getElementById('byNo').onclick=closeModal;
+  document.getElementById('byOk').onclick=function(){
+    var pr=document.getElementById('byP').value.trim(),pv=pr===''?null:parseFloat(pr),cnt=Math.max(1,parseInt(document.getElementById('byC').value,10)||1),exp=document.getElementById('byE').value,gid=sp.fromGroupId||uid();
+    for(var i=0;i<cnt;i++)S.items.push({id:uid(),groupId:gid,catId:sp.catId||S.nodes[0].id,name:sp.name,brand:sp.brand||'',spec:sp.spec||'',unit:sp.unit||'份',expiry:exp,openedAt:null,initialUsedPct:null,pctUpdatedAt:null,segmentStartPct:0,moveLogs:[],boughtDate:todayStr(),price:pv,channel:'',location:sp.location||'',tags:[],statusNote:'在库',borrowTo:'',targetWeight:null,warnDays:null,dailyConsume:null,totalUnits:null,note:'清单购入',photos:(sp.photos||[]).slice(),addedAt:Date.now()+i,usedUp:false,lowStock:false});
+    S.shopping=S.shopping.filter(function(x){return x.id!==spId;});saveData();closeModal();currentTab='inventory';render();toast('已转入库房');
+  };
+}
+
+function openMemoOverlay(id){
+  var m=id?S.memos.find(function(x){return x.id===id;}):null;
+  openOverlay(m?'编辑便签':'新建便签',
+    '<div class="card"><div class="field"><label>标题（选填）</label><input class="inp" id="mmT" value="'+esc(m?m.title:'')+'" placeholder="如：冬装尺码备忘"></div>'+
+    '<div class="field" style="margin-bottom:0"><label>正文</label><textarea id="mmB" style="min-height:220px">'+esc(m?m.body:'')+'</textarea></div></div>',
+    function(){
+      var b=document.getElementById('mmB').value.trim();if(!b)return toast('请写点内容');
+      var t=document.getElementById('mmT').value.trim();
+      if(m){m.title=t;m.body=b;m.updatedAt=Date.now();}else S.memos.unshift({id:uid(),title:t,body:b,updatedAt:Date.now()});
+      saveData();closeOverlay();listTab='memo';render();toast('已保存便签');
+    });
+}
+
+/* ============================================================================
+   3. 账本视图
+   ============================================================================ */
+function monthBounds(y,m){return {start:y+'-'+String(m).padStart(2,'0')+'-01',end:y+'-'+String(m).padStart(2,'0')+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')};}
+function overlapDays(s1,e1,s2,e2){var a=s1>s2?s1:s2,b=e1<e2?e1:e2;return a>b?0:((daysBetween(a,b)||0)+1);}
+
+function calcPeriodLedger(startDate,endDate){
+  var consumedTotal=0,wastedTotal=0,overdueCount=0,unpricedUsed=0,byCat=new Map(),details=[];
+  function ensureCat(cid){if(!byCat.has(cid)){var n=S.nodes.find(function(x){return x.id===cid;});byCat.set(cid,{name:n?getNodePathStr(cid):'未分类',consumed:0,wasted:0,portions:0,overdueCnt:0,overdueDays:0,unopenedOverdue:0});}return byCat.get(cid);}
+  var pool=S.archive.filter(function(a){return !a.isAvoidNote;}).concat(S.items.filter(function(i){return i.usedUp;}).map(function(i){
+    var seg0=i.segmentStartPct||0,remF=Math.max(0,(100-seg0)/100),p=parseFloat(i.price),hasP=!isNaN(p)&&p>=0,effP=hasP?Math.round(p*remF*100)/100:null;
+    var od=i.expiry&&i.finishedAt?Math.max(0,daysBetween(i.expiry,i.finishedAt)||0):0;
+    return {id:i.id,catId:i.catId,name:i.name,brand:i.brand||'',price:effP,consumedAmt:effP,wastedAmount:0,portion:remF,exitType:'used',openedAt:i.openedAt||'',finishedAt:i.finishedAt||todayStr(),expiry:i.expiry||'',overdueDays:od,unopenedWhenExpired:od>0&&(!i.openedAt||i.openedAt>i.expiry),rating:i.rating||'',reviewNote:i.reviewNote||''};
+  }));
+
+  pool.forEach(function(a){
+    var fin=a.finishedAt||todayStr(),startUse=a.openedAt||fin,totalD=Math.max(1,(daysBetween(startUse,fin)||0)+1),ov=overlapDays(startUse,fin,startDate,endDate),finIn=(fin>=startDate&&fin<=endDate);
+    if(ov<=0&&!finIn)return;
+    var cb=ensureCat(a.catId),sc=0,sw=0,port=a.portion!=null?a.portion:1;
+    if(ov>0){if(a.consumedAmt!=null){sc=a.consumedAmt*(ov/totalD);consumedTotal+=sc;cb.consumed+=sc;}else if(finIn)unpricedUsed++;}
+    if(finIn){cb.portions+=port;if(a.wastedAmount>0){sw=a.wastedAmount;wastedTotal+=sw;cb.wasted+=sw;}if(a.overdueDays>0){overdueCount++;cb.overdueCnt++;cb.overdueDays+=a.overdueDays;if(a.unopenedWhenExpired)cb.unopenedOverdue++;}}
+    details.push({item:a,shareConsumed:sc,shareWaste:sw,ovDays:ov,totalDays:totalD,portion:port});
+  });
+
+  var active=S.items.filter(function(i){return !i.usedUp;}),stockVal=0,stockUnpriced=0,inUse=0;
+  active.forEach(function(i){
+    var remF=Math.max(0,(100-(i.segmentStartPct||0))/100),p=parseFloat(i.price);
+    if(!isNaN(p)&&p>=0)stockVal+=p*remF;else stockUnpriced++;
+    if(i.openedAt)inUse++;
+  });
+  return {startDate:startDate,endDate:endDate,consumedTotal:consumedTotal,wastedTotal:wastedTotal,overdueCount:overdueCount,unpricedUsed:unpricedUsed,stockVal:stockVal,stockUnpriced:stockUnpriced,inUse:inUse,
+    byCat:Array.from(byCat.values()).sort(function(a,b){return(b.consumed+b.wasted)-(a.consumed+a.wasted);}),
+    details:details.sort(function(a,b){return(b.item.finishedAt||'').localeCompare(a.item.finishedAt||'');})};
+}
+
+function getBounds(offset){
+  var y=ledgerState.year,m=ledgerState.month;
+  if(ledgerState.range==='month'){m+=offset;while(m<1){m+=12;y--;}while(m>12){m-=12;y++;}return{b:monthBounds(y,m),lbl:y+'年'+m+'月'};}
+  if(ledgerState.range==='half'){
+    var em=m+offset*6,ey=y;while(em<1){em+=12;ey--;}while(em>12){em-=12;ey++;}
+    var sm=em-5,sy=ey;if(sm<=0){sm+=12;sy--;}
+    var sb=monthBounds(sy,sm),eb=monthBounds(ey,em);
+    return{b:{start:sb.start,end:eb.end},lbl:sb.start.slice(0,7)+'~'+eb.end.slice(0,7)};
+  }
+  y+=offset;return{b:{start:y+'-01-01',end:y+'-12-31'},lbl:y+'全年'};
+}
+
+function diffStr(cur,prev,unit){
+  var d=cur-prev;if(Math.abs(d)<0.05)return '<span class="sub">较上期持平</span>';
+  var sign=d>0?'↑ +':'↓ ';var col=d>0?'var(--orange)':'var(--primary)';
+  return '<span style="color:'+col+'">较上期 '+sign+d.toFixed(unit==='元'?1:0)+' '+unit+'</span>';
+}
+
+function renderLedger(){
+  var v=document.getElementById('view'),curInfo=getBounds(0),prevInfo=getBounds(-1);
+  var res=calcPeriodLedger(curInfo.b.start,curInfo.b.end),prev=calcPeriodLedger(prevInfo.b.start,prevInfo.b.end);
+  var totalOut=res.consumedTotal+res.wastedTotal,wasteRatio=totalOut>0?Math.round(res.wastedTotal/totalOut*100):0;
+
+  var html='<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px">'+
+    '<div class="row" style="gap:6px"><button class="chip'+(ledgerState.range==='month'?' on':'')+'" data-rng="month">按月</button><button class="chip'+(ledgerState.range==='half'?' on':'')+'" data-rng="half">近半年</button><button class="chip'+(ledgerState.range==='year'?' on':'')+'" data-rng="year">全年</button></div>'+
+    '<div class="row" style="gap:4px"><button class="btn sm" id="lgPrev">‹</button><strong style="font-size:calc(var(--fs)*0.9)">'+esc(curInfo.lbl)+'</strong><button class="btn sm" id="lgNext">›</button></div></div>'+
+    '<div class="sub">一物一价日均摊销：跨月与换用途分段均按实际天数与比例精准切分，可直接截图或导出 TXT。</div></div>';
+
+  html+='<div class="ledger-hero"><div class="row" style="justify-content:space-between"><strong>'+esc(curInfo.lbl)+' 家庭消费盘点</strong><span class="sub">对比 '+esc(prevInfo.lbl)+'</span></div>'+
+    '<div class="kpi-grid">'+
+      '<div class="kpi-cell"><div class="kpi-lbl">真实消耗(日均摊)</div><div class="kpi-val" style="color:var(--primary)">'+res.consumedTotal.toFixed(1)+' 元</div><div class="kpi-diff">'+diffStr(res.consumedTotal,prev.consumedTotal,'元')+'</div></div>'+
+      '<div class="kpi-cell"><div class="kpi-lbl">浪费金额(丢弃/过期)</div><div class="kpi-val" style="color:var(--danger)">'+res.wastedTotal.toFixed(1)+' 元</div><div class="kpi-diff">'+diffStr(res.wastedTotal,prev.wastedTotal,'元')+'</div></div>'+
+      '<div class="kpi-cell"><div class="kpi-lbl">库房压货余值</div><div class="kpi-val">'+res.stockVal.toFixed(1)+' 元</div><div class="kpi-diff"><span class="sub">'+(res.stockUnpriced?res.stockUnpriced+'份待补价':'全部已记价')+'</span></div></div>'+
+      '<div class="kpi-cell"><div class="kpi-lbl">超期使用</div><div class="kpi-val" style="color:'+(res.overdueCount?'var(--danger)':'inherit')+'">'+res.overdueCount+' 份</div><div class="kpi-diff">'+diffStr(res.overdueCount,prev.overdueCount,'份')+'</div></div>'+
+    '</div>'+
+    '<div style="margin-top:11px"><div class="row" style="justify-content:space-between"><span class="sub">浪费占比：'+wasteRatio+'%</span>'+(res.inUse?'<span class="sub">'+res.inUse+' 份在用待结算</span>':'')+'</div>'+
+    '<div class="bar-track"><div class="bar-fill danger" style="width:'+wasteRatio+'%"></div></div></div></div>';
+
+  html+='<div style="margin-bottom:10px"><button class="btn block outline" id="expTxtBtn">导出本期账单结构化 TXT</button></div>';
+
+  html+='<div class="sec-head"><span class="sec-title">分品类消耗份数与金额汇总</span></div>';
+  if(!res.byCat.length)html+='<div class="card empty">本期暂无已结算消耗或浪费记录</div>';
+  else{
+    var maxCat=Math.max.apply(null,res.byCat.map(function(x){return x.consumed+x.wasted;}).concat([1]));
+    res.byCat.forEach(function(cb){
+      var pct=Math.round(((cb.consumed+cb.wasted)/maxCat)*100);
+      html+='<div class="card" style="padding:11px 13px"><div class="row" style="justify-content:space-between"><strong>'+esc(cb.name)+'</strong><span class="sub">消耗 '+fmtPortion(cb.portions)+' 份</span></div>'+
+        '<div class="row" style="justify-content:space-between;margin-top:4px;font-size:calc(var(--fs)*0.86)"><span>消耗 <strong>'+cb.consumed.toFixed(1)+'元</strong></span><span style="color:'+(cb.wasted>0?'var(--danger)':'var(--faint)')+'">浪费 <strong>'+cb.wasted.toFixed(1)+'元</strong></span></div>'+
+        '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>'+
+        (cb.overdueCnt?'<div class="sub" style="color:var(--danger);margin-top:5px">超期使用 '+cb.overdueCnt+' 份 · 累计超期 '+cb.overdueDays+' 天'+(cb.unopenedOverdue?'（'+cb.unopenedOverdue+' 份过期前未拆封）':'')+'</div>':'')+'</div>';
+    });
+  }
+
+  html+='<div class="sec-head"><span class="sec-title">单品穿透明细</span></div>';
+  res.details.forEach(function(d){
+    var a=d.item,rt=a.rating==='good'?'会回购':(a.rating==='bad'?'离远点':(a.rating==='ok'?'一般/太贵':''));
+    html+='<div class="card" style="padding:10px 13px"><div class="row" style="justify-content:space-between"><strong>'+esc(a.name)+(a.brand?' · '+esc(a.brand):'')+'</strong>'+(rt?'<span class="badge '+(a.rating==='bad'?'b-danger':'b-safe')+'">'+rt+'</span>':'')+'</div>'+
+      '<div class="sub" style="margin-top:3px">['+esc(getNodePathStr(a.catId))+'] · '+fmtPortion(d.portion)+'份 · 摊销 '+d.shareConsumed.toFixed(1)+'元（'+d.ovDays+'/'+d.totalDays+'天）'+(d.shareWaste>0?' · <span style="color:var(--danger)">浪费 '+d.shareWaste.toFixed(1)+'元</span>':'')+'</div>'+
+      (a.overdueDays>0?'<div class="sub" style="color:var(--danger)">超期使用 '+a.overdueDays+' 天'+(a.unopenedWhenExpired?'（过期前未拆封）':'')+'</div>':'')+
+      (a.reviewNote?'<div class="sub">备注：'+esc(a.reviewNote)+'</div>':'')+'</div>';
+  });
+
+  v.innerHTML=html;
+  v.querySelectorAll('[data-rng]').forEach(function(c){c.onclick=function(){ledgerState.range=c.dataset.rng;renderLedger();};});
+  document.getElementById('lgPrev').onclick=function(){if(ledgerState.range==='year')ledgerState.year--;else{ledgerState.month--;if(ledgerState.month<1){ledgerState.month=12;ledgerState.year--;}}renderLedger();};
+  document.getElementById('lgNext').onclick=function(){if(ledgerState.range==='year')ledgerState.year++;else{ledgerState.month++;if(ledgerState.month>12){ledgerState.month=1;ledgerState.year++;}}renderLedger();};
+  document.getElementById('expTxtBtn').onclick=function(){
+    var lines=[APP_NAME+' '+APP_VER+' 账单总结报告','统计周期：'+curInfo.lbl+'（'+res.startDate+' 至 '+res.endDate+'）','对比上期：'+prevInfo.lbl,'----------------------------------------',
+      '真实消耗（日均摊销）：'+res.consumedTotal.toFixed(2)+' 元（上期 '+prev.consumedTotal.toFixed(2)+' 元）',
+      '浪费金额（丢弃/过期）：'+res.wastedTotal.toFixed(2)+' 元（上期 '+prev.wastedTotal.toFixed(2)+' 元）',
+      '当前库房剩余货值：'+res.stockVal.toFixed(2)+' 元（待补价 '+res.stockUnpriced+' 份）',
+      '超期使用件数：'+res.overdueCount+' 份','','【分品类汇总】'];
+    res.byCat.forEach(function(c){lines.push('- '+c.name+'：消耗'+fmtPortion(c.portions)+'份 | 消耗'+c.consumed.toFixed(1)+'元 | 浪费'+c.wasted.toFixed(1)+'元'+(c.overdueCnt?' | 超期'+c.overdueCnt+'份('+c.overdueDays+'天)':''));});
+    lines.push('','【单品明细】');
+    res.details.forEach(function(d){var a=d.item;lines.push('- ['+getNodePathStr(a.catId)+'] '+a.name+(a.brand?'('+a.brand+')':'')+'：'+fmtPortion(d.portion)+'份，摊销'+d.shareConsumed.toFixed(1)+'元'+(d.shareWaste>0?'，浪费'+d.shareWaste.toFixed(1)+'元':'')+(a.overdueDays>0?'，超期'+a.overdueDays+'天':'')+(a.reviewNote?'，备注:'+a.reviewNote:''));});
+    downloadBlob(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}),'账单_'+curInfo.lbl+'_'+APP_VER+'.txt');
+    toast('账单 TXT 已导出');
+  };
+}
+
+/* ============================================================================
+   4. 设置视图、自由分类树管理与 AI 单点插槽
+   ============================================================================ */
+function activeModelLabel(){var m=S.settings.models.find(function(x){return x.id===S.settings.activeModelId;});return m?(m.providerName+' · '+m.model):'尚未选择模型';}
+
+function renderSettings(){
+  var v=document.getElementById('view'),st=S.settings;
+  var hasLegacy=LEGACY_KEYS.some(function(k){return !!localStorage.getItem(k);});
+  var html='<div class="ver-card"><div class="row" style="justify-content:space-between"><div><strong style="font-size:calc(var(--fs)*1.12)">'+APP_NAME+'</strong><span class="ver-pill">'+APP_VER+'</span></div>'+
+    '<button class="btn sm outline" id="copyArchBtn">复制架构说明</button></div>'+
+    '<div class="sub" style="margin-top:5px">更新于 '+APP_DATE+' · 自由目录树、多标签重合、移动换用途分段记账、旧货补录</div></div>';
+
+  if(hasLegacy){
+    html+='<div class="card"><div style="font-weight:700">检测到早期版本记录</div><div class="sub" style="margin:4px 0 8px">可将老版本数据与照片无损迁移至当前 '+APP_VER+'。</div><button class="btn sm primary" id="migBtn">一键迁移早期数据</button></div>';
+  }
+
+  html+='<div class="sec-head"><span class="sec-title">外观与阅读排版</span></div><div class="card">'+
+    '<div class="field"><label>纯浅色明亮主题（已锁死禁止深夜反色）</label><div class="chip-wrap">'+
+      '<button class="chip'+(st.theme==='linen'?' on':'')+'" data-th="linen">亚麻暖白</button><button class="chip'+(st.theme==='pure'?' on':'')+'" data-th="pure">极简纯白</button>'+
+      '<button class="chip'+(st.theme==='mist'?' on':'')+'" data-th="mist">松烟浅灰</button><button class="chip'+(st.theme==='celadon'?' on':'')+'" data-th="celadon">晴岚青瓷</button></div></div>'+
+    '<div class="field"><label>全局字号（标题与正文按比例联动）<span id="fsDisp">'+st.fontSize+' px</span></label><div class="row"><button class="btn sm" id="fsMinus">-0.5</button><input type="range" id="fsSlider" min="13" max="20" step="0.5" value="'+st.fontSize+'" style="flex:1"><button class="btn sm" id="fsPlus">+0.5</button></div></div>'+
+    '<div class="field" style="margin-bottom:0"><label>字体选择</label><div class="chip-wrap" style="margin-bottom:8px">'+
+      '<button class="chip'+(st.fontFamily==='sans'?' on':'')+'" data-ff="sans">系统默认</button><button class="chip'+(st.fontFamily==='serif'?' on':'')+'" data-ff="serif">宋体</button>'+
+      (st.customFontName?'<button class="chip'+(st.fontFamily==='custom'?' on':'')+'" data-ff="custom">自导:'+esc(st.customFontName)+'</button>':'')+'</div>'+
+      '<label class="btn sm outline">导入本地字体 (.ttf / .otf / .woff2)<input type="file" id="fontIn" accept=".ttf,.otf,.woff2" style="display:none"></label></div></div>';
+
+  html+='<div class="sec-head"><span class="sec-title">拍照裁剪与预警规则</span></div><div class="card">'+
+    '<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-weight:600">选图时启用裁剪框</div><div class="sub">开启后每次挑图可框选裁掉杂乱背景</div></div><button class="switch'+(st.enableCrop?' on':'')+'" id="swCrop"></button></div>'+
+    '<div class="row"><div class="field" style="flex:1"><label>默认提醒(天)</label><input class="inp" id="stDwarn" type="number" value="'+st.defaultWarnDays+'"></div>'+
+    '<div class="field" style="flex:1"><label>红警冲刺(天)</label><input class="inp" id="stMust" type="number" value="'+st.mustBuyDays+'"></div>'+
+    '<div class="field" style="flex:1"><label>用完归档(天)</label><input class="inp" id="stArch" type="number" value="'+st.autoArchiveDays+'"></div></div>'+
+    '<button class="btn block" id="mgrCatBtn">管理自由分类树与红色警告文案</button></div>';
+
+  html+='<div class="sec-head"><span class="sec-title">AI 助手插件（独立底档接口）</span></div><div class="card">'+
+    '<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><div style="font-weight:600">启用 AI 识图与口述整理</div><div class="sub">关闭后界面纯净，100% 完整手动使用</div></div><button class="switch'+(st.aiEnabled?' on':'')+'" id="swAi"></button></div>'+
+    '<div class="sub" style="margin-bottom:8px">当前模型：<strong class="model-full">'+esc(activeModelLabel())+'</strong></div>'+
+    '<div class="row"><button class="btn sm primary" id="addModBtn">'+ICO.plus+' 添加模型</button><button class="btn sm outline" id="swModBtn">切换 / 修改模型 ('+st.models.length+')</button></div></div>';
+
+  html+='<div class="sec-head"><span class="sec-title">数据备份与换机搬家</span></div><div class="card">'+
+    '<div class="sub" style="margin-bottom:8px">含全部物品、移动履历、账本与清晰缩略图，可一键迁移至新手机或与平台版互通。</div>'+
+    '<div class="row"><button class="btn primary" id="expAllBtn" style="flex:1">导出全量备份</button><label class="btn outline" style="flex:1">导入恢复<input type="file" id="impAllIn" accept=".json,application/json" style="display:none"></label></div></div>';
+
+  v.innerHTML=html;
+  document.getElementById('copyArchBtn').onclick=function(){
+    var t=APP_NAME+' '+APP_VER+'：localStorage('+DATA_KEY+') + IndexedDB('+IDB_NAME+')，自由目录树，多标签重合，单件移动换用途接力记账，一物一价日均摊销。';
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('已复制架构摘要');});
+  };
+  var mb=document.getElementById('migBtn');if(mb)mb.onclick=migrateLegacyData;
+  v.querySelectorAll('[data-th]').forEach(function(c){c.onclick=function(){st.theme=c.dataset.th;saveData();renderSettings();applyAppearance();};});
+  function setFS(val){val=Math.min(20,Math.max(13,Math.round(val*2)/2));st.fontSize=val;saveData();applyAppearance();document.getElementById('fsDisp').textContent=val+' px';document.getElementById('fsSlider').value=val;}
+  document.getElementById('fsSlider').oninput=function(){setFS(parseFloat(this.value));};
+  document.getElementById('fsMinus').onclick=function(){setFS(st.fontSize-0.5);};
+  document.getElementById('fsPlus').onclick=function(){setFS(st.fontSize+0.5);};
+  v.querySelectorAll('[data-ff]').forEach(function(c){c.onclick=function(){st.fontFamily=c.dataset.ff;saveData();renderSettings();applyAppearance();};});
+  document.getElementById('fontIn').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    var rd=new FileReader();rd.onload=function(){idbPut('fonts','user_font',rd.result).then(function(){st.customFontName=f.name.replace(/\.[^.]+$/,'');st.fontFamily='custom';saveData();return loadCustomFontIfAny();}).then(function(){renderSettings();toast('字体已导入');});};
+    rd.readAsArrayBuffer(f);
+  };
+  document.getElementById('swCrop').onclick=function(){st.enableCrop=!st.enableCrop;saveData();renderSettings();};
+  document.getElementById('swAi').onclick=function(){st.aiEnabled=!st.aiEnabled;saveData();renderSettings();};
+  ['stDwarn','stMust','stArch'].forEach(function(id){document.getElementById(id).onchange=function(){st.defaultWarnDays=parseInt(document.getElementById('stDwarn').value,10)||30;st.mustBuyDays=parseInt(document.getElementById('stMust').value,10)||5;st.autoArchiveDays=parseInt(document.getElementById('stArch').value,10)||30;saveData();toast('已保存');};});
+  document.getElementById('mgrCatBtn').onclick=openCatManager;
+  document.getElementById('addModBtn').onclick=function(){openModelForm(null);};
+  document.getElementById('swModBtn').onclick=function(){openModelSwitcher(renderSettings);};
+  document.getElementById('expAllBtn').onclick=function(){
+    var po={};mediaCache.forEach(function(val,k){po[k]=val;});
+    downloadBlob(new Blob([JSON.stringify({app:APP_NAME,ver:APP_VER,date:todayStr(),data:S,photos:po})],{type:'application/json'}),APP_NAME+'_'+APP_VER+'_'+todayStr()+'.json');
+    toast('全量备份已导出');
+  };
+  document.getElementById('impAllIn').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    var rd=new FileReader();rd.onload=function(){
+      try{
+        var pkg=JSON.parse(rd.result),d=pkg.data||pkg;if(!Array.isArray(d.items))throw new Error('格式无效');
+        var base=JSON.parse(JSON.stringify(DEFAULT_DATA));
+        base.nodes=convertLegacyNodes(d);
+        ['locations','tags','items','archive','shopping','memos'].forEach(function(k){if(Array.isArray(d[k]))base[k]=d[k];});
+        if(d.settings)base.settings=Object.assign(base.settings,d.settings);
+        S=base;saveData();
+        var t=[];if(pkg.photos)Object.keys(pkg.photos).forEach(function(k){t.push(idbPut('photos',k,pkg.photos[k]));});
+        Promise.all(t).then(function(){render();toast('备份已全部恢复');});
+      }catch(e){toast('导入失败：'+e.message);}
+    };rd.readAsText(f);
+  };
+}
+
+function openCatManager(){
+  function draw(){
+    function buildTree(pid,depth){
+      var list=getChildren(pid),out='';
+      list.forEach(function(n){
+        var lim=[];if(n.warnDays)lim.push('提前'+n.warnDays+'天');if(n.maxMonths)lim.push('上限'+n.maxMonths+'月');if(n.maxCount)lim.push('上限'+n.maxCount+'份');
+        out+='<div style="background:var(--soft);border-radius:11px;padding:9px 11px;margin:0 0 6px '+(depth*14)+'px">'+
+          '<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:0"><strong>'+esc(n.name)+'</strong>'+(lim.length?'<div class="sub">'+lim.join(' · ')+'</div>':'')+'</div>'+
+          '<div class="row" style="gap:4px"><button class="btn sm outline" data-en="'+n.id+'">配置</button><button class="btn sm primary" data-an="'+n.id+'">+子分支</button></div></div></div>'+buildTree(n.id,depth+1);
+      });
+      return out;
+    }
+    openModal('自由分类树与上限管理','<div style="margin-bottom:10px"><button class="btn sm primary" id="cmAddRoot">'+ICO.plus+' 新建顶层大类</button></div>'+buildTree(null,0),'<button class="btn block primary" id="cmOk">完成</button>');
+    document.getElementById('cmOk').onclick=function(){closeModal();render();};
+    document.getElementById('cmAddRoot').onclick=function(){inputModal('新建顶层大类','输入名称').then(function(n){if(n){S.nodes.push({id:'m_'+uid(),parentId:null,name:n,kind:'durable',warnDays:null,maxMonths:null,maxCount:null,redMsg:''});saveData();draw();}});};
+    document.querySelectorAll('[data-an]').forEach(function(b){b.onclick=function(){var pid=b.dataset.an;inputModal('在「'+getNode(pid).name+'」下新建子分类','输入名称').then(function(n){if(n){S.nodes.push({id:'c_'+uid(),parentId:pid,name:n,kind:null,warnDays:null,maxMonths:null,maxCount:null,redMsg:''});saveData();draw();}});};});
+    document.querySelectorAll('[data-en]').forEach(function(b){b.onclick=function(){openEditNodeModal(b.dataset.en,draw);};});
+  }
+  draw();
+}
+
+function openEditNodeModal(nid,onBack){
+  var n=getNode(nid);
+  openModal('配置：'+n.name,
+    '<div class="field"><label>名称</label><input class="inp" id="ecName" value="'+esc(n.name)+'"></div>'+
+    (n.parentId===null?'<div class="field"><label>性质</label><select id="ecKind"><option value="consumable"'+(n.kind==='consumable'?' selected':'')+'>消耗品（有到期日与在用状态）</option><option value="durable"'+(n.kind==='durable'?' selected':'')+'>耐用品（服装/电器等）</option><option value="tool"'+(n.kind==='tool'?' selected':'')+'>工具与杂物</option></select></div>':'')+
+    '<div class="field"><label>提前提醒天数（留空则继承上级或默认）</label><input class="inp" id="ecWarn" type="number" value="'+(n.warnDays||'')+'"></div>'+
+    '<div class="row"><div class="field" style="flex:1"><label>囤货上限(月)</label><input class="inp" id="ecMaxM" type="number" value="'+(n.maxMonths||'')+'"></div><div class="field" style="flex:1"><label>数量上限(份)</label><input class="inp" id="ecMaxC" type="number" value="'+(n.maxCount||'')+'"></div></div>'+
+    '<div class="field"><label>专属红色(!)警告语（超限时提醒自己）</label><textarea id="ecRed">'+esc(n.redMsg||'')+'</textarea></div>',
+    '<button class="btn block" id="ecBack">返回</button><button class="btn block primary" id="ecSave">保存</button>');
+  document.getElementById('ecBack').onclick=onBack;
+  document.getElementById('ecSave').onclick=function(){
+    var nm=document.getElementById('ecName').value.trim();if(nm)n.name=nm;
+    var ek=document.getElementById('ecKind');if(ek)n.kind=ek.value;
+    n.warnDays=parseInt(document.getElementById('ecWarn').value,10)||null;
+    n.maxMonths=parseInt(document.getElementById('ecMaxM').value,10)||null;
+    n.maxCount=parseInt(document.getElementById('ecMaxC').value,10)||null;
+    n.redMsg=document.getElementById('ecRed').value.trim();
+    saveData();toast('已保存');onBack();
+  };
+}
+
+function openModelForm(editId){
+  var m=editId?S.settings.models.find(function(x){return x.id===editId;}):null;
+  var opts=PROVIDER_PRESETS.map(function(p){return '<option value="'+p.id+'"'+(m&&m.providerId===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
+  openModal(m?'修改模型':'添加模型（不推荐过时模型，由你填写）',
+    '<div class="field"><label>服务商</label><select id="amProv">'+opts+'</select></div>'+
+    '<div class="field"><label>接口地址 (/v1)</label><input class="inp" id="amBase" value="'+esc(m?m.base:PROVIDER_PRESETS[0].base)+'"></div>'+
+    '<div class="field"><label>API Key</label><input class="inp" id="amKey" type="password" value="'+esc(m?m.key:'')+'" placeholder="粘贴密钥"></div>'+
+    '<div class="field"><label>模型名称（完整输入）</label><input class="inp" id="amModel" value="'+esc(m?m.model:'')+'" placeholder="例如 deepseek-chat"></div>',
+    '<button class="btn block" id="amNo">取消</button><button class="btn block primary" id="amOk">保存</button>');
+  document.getElementById('amProv').onchange=function(){var p=PROVIDER_PRESETS.find(function(x){return x.id===this.value;}.bind(this));if(p&&p.base)document.getElementById('amBase').value=p.base;};
+  document.getElementById('amNo').onclick=closeModal;
+  document.getElementById('amOk').onclick=function(){
+    var p=PROVIDER_PRESETS.find(function(x){return x.id===document.getElementById('amProv').value;})||PROVIDER_PRESETS[0];
+    var base=document.getElementById('amBase').value.trim(),key=document.getElementById('amKey').value.trim(),model=document.getElementById('amModel').value.trim();
+    if(!base||!model)return toast('地址与模型名必填');
+    if(m){m.providerId=p.id;m.providerName=p.name;m.base=base;m.key=key;m.model=model;}
+    else{var obj={id:'mod_'+uid(),providerId:p.id,providerName:p.name,base:base,key:key,model:model};S.settings.models.push(obj);S.settings.activeModelId=obj.id;S.settings.aiEnabled=true;}
+    saveData();closeModal();renderSettings();toast('模型已保存');
+  };
+}
+function openModelSwitcher(cb){
+  var h=S.settings.models.length?'':'<div class="empty">还没有模型，请先去添加</div>';
+  S.settings.models.forEach(function(m){
+    h+='<div class="model-opt'+(m.id===S.settings.activeModelId?' on':'')+'" data-pm="'+m.id+'"><div class="row" style="justify-content:space-between;align-items:flex-start">'+
+      '<div style="flex:1;min-width:0"><div class="model-full">'+esc(m.providerName)+' · '+esc(m.model)+'</div><div class="sub" style="word-break:break-all">'+esc(m.base)+'</div></div>'+
+      '<div class="row" style="gap:4px"><button type="button" class="btn sm outline" data-em="'+m.id+'">改</button><button type="button" class="btn sm danger" data-dm="'+m.id+'">删</button></div></div></div>';
+  });
+  openModal('切换 / 管理模型（全名完整展示）',h,'<button class="btn block" id="msClr">关闭</button>');
+  document.getElementById('msClr').onclick=closeModal;
+  document.querySelectorAll('[data-pm]').forEach(function(el){
+    el.onclick=function(e){if(e.target.dataset.dm||e.target.dataset.em)return;S.settings.activeModelId=el.dataset.pm;saveData();closeModal();if(cb)cb();toast('已切换模型');};
+  });
+  document.querySelectorAll('[data-em]').forEach(function(b){b.onclick=function(e){e.stopPropagation();closeModal();openModelForm(b.dataset.em);};});
+  document.querySelectorAll('[data-dm]').forEach(function(b){
+    b.onclick=function(e){e.stopPropagation();S.settings.models=S.settings.models.filter(function(x){return x.id!==b.dataset.dm;});if(S.settings.activeModelId===b.dataset.dm)S.settings.activeModelId=(S.settings.models[0]&&S.settings.models[0].id)||'';saveData();openModelSwitcher(cb);};
+  });
+}
+
+/* 【AI 接入插槽】独立底档通过已配模型调用；迁移平台时只需替换此函数内部 */
+async function callPlatformAI(prompt,imgData){
+  var m=S.settings.models.find(function(x){return x.id===S.settings.activeModelId;});if(!m)throw new Error('请先添加并选择模型');
+  var content=[{type:'text',text:prompt}];if(imgData)content.push({type:'image_url',image_url:{url:imgData}});
+  var r=await fetch(m.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+m.key},body:JSON.stringify({model:m.model,messages:[{role:'user',content:content}],temperature:0})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var j=await r.json(),mat=String(j.choices[0].message.content).match(/\{[\s\S]*\}/);
+  if(!mat)throw new Error('未识别到有效JSON');return JSON.parse(mat[0]);
+}
+
+function copyOldIDBPhotos(dbName){
+  return new Promise(function(res){
+    if(!window.indexedDB)return res();
+    try{
+      var r=indexedDB.open(dbName);
+      r.onsuccess=function(){
+        var odb=r.result;
+        if(!odb.objectStoreNames.contains('photos')){odb.close();return res();}
+        var tasks=[];
+        var cur=odb.transaction('photos','readonly').objectStore('photos').openCursor();
+        cur.onsuccess=function(e){var x=e.target.result;if(x){tasks.push(idbPut('photos',x.key,x.value));x.continue();}else{odb.close();Promise.all(tasks).then(res);}};
+        cur.onerror=function(){odb.close();res();};
+      };
+      r.onerror=function(){res();};
+    }catch(e){res();}
+  });
+}
+
+function migrateLegacyData(){
+  try{
+    var cnt=0,tasks=[copyOldIDBPhotos('jiayou_media_v103'),copyOldIDBPhotos('jiayou_media_v102'),copyOldIDBPhotos('jiayou_media_v101'),copyOldIDBPhotos('jiayou_media_v100')];
+    LEGACY_KEYS.forEach(function(k){
+      var raw=localStorage.getItem(k);if(!raw)return;
+      var old=JSON.parse(raw);
+      var convNodes=convertLegacyNodes(old);
+      convNodes.forEach(function(cn){if(!S.nodes.some(function(x){return x.id===cn.id;}))S.nodes.push(cn);});
+      (old.items||[]).forEach(function(it){
+        if(S.items.some(function(x){return x.id===it.id;}))return;
+        var pids=it.photos?it.photos.slice():[];
+        if(it.photo){var pid='ph_'+uid();pids.push(pid);tasks.push(idbPut('photos',pid,it.photo));}
+        S.items.push({id:it.id||uid(),groupId:it.groupId||uid(),catId:it.catId||S.nodes[0].id,name:it.name||'未命名',brand:it.brand||'',spec:it.spec||'',unit:it.unit||'份',expiry:it.expiry||'',openedAt:it.openedAt||null,initialUsedPct:it.initialUsedPct||null,pctUpdatedAt:it.pctUpdatedAt||null,segmentStartPct:it.segmentStartPct||0,moveLogs:it.moveLogs||[],boughtDate:it.boughtDate||(it.addedAt?tsToDate(it.addedAt):''),price:it.price>0?it.price:null,channel:it.channel||'',location:it.location||'',tags:it.tags||[],statusNote:it.statusNote||'在库',borrowTo:it.borrowTo||'',targetWeight:it.targetWeight||null,warnDays:it.warnDays||null,dailyConsume:it.dailyConsume||null,totalUnits:it.totalUnits||null,note:it.note||'',photos:pids,addedAt:it.addedAt||Date.now(),usedUp:!!it.usedUp,finishedAt:it.finishedAt||null,lowStock:!!it.lowStock});
+        cnt++;
+      });
+      (old.archive||[]).forEach(function(a){if(!S.archive.some(function(x){return x.id===a.id;}))S.archive.push(a);});
+      (old.shopping||[]).forEach(function(s){if(!S.shopping.some(function(x){return x.id===s.id;}))S.shopping.push(s);});
+      (old.memos||[]).forEach(function(m){if(!S.memos.some(function(x){return x.id===m.id;}))S.memos.push(m);});
+      (old.tags||[]).forEach(function(t){if(typeof t==='string'&&S.tags.indexOf(t)<0)S.tags.push(t);});
+      (old.locations||[]).forEach(function(l){if(S.locations.indexOf(l)<0)S.locations.push(l);});
+    });
+    saveData();Promise.all(tasks).then(function(){render();toast('已无损迁移 '+cnt+' 条历史物品与分类树');});
+  }catch(e){toast('迁移失败：'+e.message);}
+}
+
+function runAutoArchive(){
+  var days=S.settings.autoArchiveDays||30,changed=false;
+  S.items=S.items.filter(function(it){
+    if(it.usedUp&&it.finishedAt&&(daysBetween(it.finishedAt,todayStr())||0)>=days){archiveItemNow(it,'used',it.finishedAt,0,0,it.rating||'',it.reviewNote||'');changed=true;return false;}
+    return true;
+  });
+  if(changed)saveData();
+}
+
+function boot(){
+  document.getElementById('icoNavInv').innerHTML=ICO.shelf;
+  document.getElementById('icoNavShop').innerHTML=ICO.bag;
+  document.getElementById('icoNavLed').innerHTML=ICO.chart;
+  document.getElementById('icoNavSet').innerHTML=ICO.gear;
+  document.getElementById('modalMask').onclick=closeModal;
+  document.getElementById('modalClose').onclick=closeModal;
+  document.getElementById('galClose').onclick=function(){document.getElementById('galleryModal').classList.remove('open');};
+  document.querySelectorAll('#tabbar button').forEach(function(b){b.onclick=function(){currentTab=b.dataset.tab;render();};});
+  loadData();applyAppearance();
+  openIDB().then(function(){return Promise.all([idbLoadAllPhotos(),loadCustomFontIfAny()]);}).then(function(){runAutoArchive();render();});
+}
+boot();
+</script>
+</body>
+</html>
