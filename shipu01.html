@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>私人风味厨房 v1.0.0</title>
+<!--
+  版本标识：v1.0.0
+  架构基线：底部四栏 (首页 / 菜品 / 备菜栏 / 设置) · 零Emoji · 多层自建文件夹 · 备菜栏左右切换与做菜核销
+-->
+<style>
+  :root {
+    --desk: #F2F3F5;
+    --paper: #FFFFFF;
+    --surface: #F6F7F9;
+    --glass: rgba(255, 255, 255, 0.90);
+    --ink: #1C1D21;
+    --ink-2: #5A5E6A;
+    --ink-3: #9AA0AE;
+    --line: rgba(28, 29, 33, 0.08);
+    --line-2: rgba(28, 29, 33, 0.14);
+
+    --accent: #2B2D33;
+    --accent-ink: #111215;
+    --accent-soft: rgba(43, 45, 51, 0.07);
+
+    --danger: #DC3E42;
+    --danger-soft: rgba(220, 62, 66, 0.08);
+    --ok: #1F9D68;
+    --ok-soft: rgba(31, 157, 104, 0.10);
+
+    --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --radius: 12px;
+  }
+
+  [data-theme="graphite"]   { --accent:#2B2D33; --accent-ink:#111215; --accent-soft:rgba(43,45,51,0.07); }
+  [data-theme="indigo"]     { --accent:#3A5AFE; --accent-ink:#253EC2; --accent-soft:rgba(58,90,254,0.08); }
+  [data-theme="amber"]      { --accent:#C86D1F; --accent-ink:#964D10; --accent-soft:rgba(200,109,31,0.09); }
+  [data-theme="sage"]       { --accent:#2D7A5F; --accent-ink:#1D5944; --accent-soft:rgba(45,122,95,0.09); }
+  [data-theme="terracotta"] { --accent:#B84C56; --accent-ink:#8E333C; --accent-soft:rgba(184,76,86,0.09); }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--desk); color: var(--ink);
+    font-family: var(--font-main); font-size: 15.5px; line-height: 1.6;
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select { font-family: inherit; color: inherit; outline: none; }
+  button { cursor: pointer; border: none; background: none; padding: 0; }
+  svg { display: block; flex-shrink: 0; }
+
+  #app {
+    position: relative; width: 100%; height: 100%;
+    max-width: 880px; margin: 0 auto; background: var(--paper);
+    display: flex; flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,0,0,0.04); overflow: hidden;
+  }
+
+  /* 主滚动舞台（顶部不再堆按钮） */
+  #stage {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(14px + var(--safe-top)) 16px 96px;
+  }
+  @media (min-width: 640px) {
+    #stage { padding: calc(20px + var(--safe-top)) 36px 96px; }
+  }
+
+  /* 底部四栏导航（参照购物软件结构） */
+  #tabbar {
+    flex-shrink: 0;
+    height: calc(58px + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--glass);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    z-index: 30;
+  }
+  .tab-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; color: var(--ink-3); font-size: 11px; font-weight: 500; position: relative;
+  }
+  .tab-item.active { color: var(--accent); font-weight: 600; }
+  .tab-badge {
+    position: absolute; top: 5px; left: calc(50% + 9px);
+    min-width: 17px; height: 17px; border-radius: 9px; padding: 0 5px;
+    background: var(--accent); color: #fff; font-size: 10px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* 倒计时条（仅开启计时时浮在底栏上方） */
+  #timer-float {
+    position: absolute; left: 50%; bottom: calc(66px + var(--safe-bottom)); transform: translateX(-50%);
+    max-width: calc(100% - 28px); z-index: 35;
+    background: rgba(28,29,33,0.92); color: #fff; border-radius: 20px;
+    padding: 7px 14px; display: none; align-items: center; gap: 10px; overflow-x: auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  }
+  .tm-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+  .tm-clock { font-variant-numeric: tabular-nums; font-weight: 700; color: #FCD34D; }
+
+  /* 通用控件 */
+  .fi, .fs, .fta {
+    width: 100%; padding: 10px 12px; font-size: 14.5px;
+    background: var(--surface); border: 1px solid transparent; border-radius: 10px;
+  }
+  .fi:focus, .fs:focus, .fta:focus { background: var(--paper); border-color: var(--accent); }
+  .fta { min-height: 92px; resize: vertical; line-height: 1.65; }
+
+  .btn {
+    height: 34px; padding: 0 13px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    flex-shrink: 0;
+  }
+  .btn:active { opacity: 0.78; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.soft { background: var(--accent-soft); color: var(--accent-ink); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); }
+  .btn.ok { background: var(--ok-soft); color: var(--ok); }
+
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 0 10px; }
+  .sec-head:first-child { margin-top: 0; }
+  .sec-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .sub-txt { font-size: 12.5px; color: var(--ink-2); }
+
+  .panel { background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .empty-box {
+    padding: 48px 20px; text-align: center; color: var(--ink-3); font-size: 14px;
+    border: 1px dashed var(--line-2); border-radius: var(--radius); margin-top: 12px;
+  }
+
+  /* 首页搜索与多条件叠加 */
+  .search-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .search-input-wrap {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border-radius: 12px; padding: 0 12px; height: 42px;
+    border: 1px solid transparent;
+  }
+  .search-input-wrap:focus-within { background: var(--paper); border-color: var(--accent); }
+  .search-input-wrap input { flex: 1; border: none; background: none; font-size: 14.5px; min-width: 0; }
+  .add-circle-btn {
+    width: 42px; height: 42px; border-radius: 12px; background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .cond-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .cond-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 16px; font-size: 12.5px; font-weight: 500;
+    background: var(--accent); color: #fff;
+  }
+  .tag-pool { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tag-pill {
+    padding: 4px 11px; border-radius: 15px; font-size: 12.5px; font-weight: 500;
+    background: var(--surface); color: var(--ink-2);
+  }
+  .tag-pill.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+
+  /* 菜品折叠卡片（外部只露缩略图、菜名、标签、+号） */
+  .card-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 580px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
+  .r-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 13px;
+    padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .r-card:active { background: var(--surface); }
+  .r-thumb { width: 64px; height: 64px; border-radius: 9px; object-fit: cover; flex-shrink: 0; background: var(--surface); }
+  .r-card-mid { flex: 1; min-width: 0; }
+  .r-card-name { font-size: 15.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .r-tag { font-size: 11px; padding: 1px 7px; border-radius: 5px; background: var(--surface); color: var(--ink-2); }
+  .r-plus-btn {
+    width: 32px; height: 32px; border-radius: 16px; flex-shrink: 0;
+    background: var(--surface); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 500;
+  }
+  .r-plus-btn.in-cart { background: var(--accent); color: #fff; }
+
+  /* 菜品页：多层文件夹管理 */
+  .crumb-bar {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    font-size: 13.5px; color: var(--ink-2); margin-bottom: 12px;
+  }
+  .crumb-item { padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+  .crumb-item:hover { background: var(--surface); }
+  .crumb-item.current { font-weight: 700; color: var(--ink); }
+
+  .folder-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .folder-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-radius: 12px; background: var(--surface); cursor: pointer;
+  }
+  .folder-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .folder-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 备菜栏（购物车 + 左右切换 + 外卖做菜核销） */
+  .basket-switcher {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 12px; background: var(--surface); margin-bottom: 14px;
+  }
+  .sw-arrow { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2); }
+  .sw-arrow:active { background: var(--paper); color: var(--ink); }
+  .sw-title-btn { flex: 1; text-align: center; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .quota-strip {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; padding: 10px 12px;
+    border-radius: 11px; background: var(--accent-soft);
+  }
+  .q-pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 12px; background: var(--paper); color: var(--accent-ink); }
+  .q-pill.ok { color: var(--ok); }
+
+  .cart-row {
+    display: flex; align-items: center; gap: 10px; padding: 11px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cart-row:last-child { border-bottom: none; }
+  .chk-box {
+    width: 20px; height: 20px; border-radius: 6px; border: 1.6px solid var(--ink-3);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--paper);
+  }
+  .chk-box.checked { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .checkout-bar {
+    position: sticky; bottom: 0; margin-top: 14px;
+    padding: 10px 12px; border-radius: 13px; background: var(--paper);
+    border: 1px solid var(--line); box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+
+  /* 菜谱详情严格排版 */
+  .det-hero-img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; display: block; }
+  .det-title { font-size: 23px; font-weight: 700; margin: 0 0 8px; line-height: 1.3; }
+  .det-sec-h { font-size: 16px; font-weight: 700; margin: 20px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+  .det-ing-row { display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .det-ing-row:last-child { border-bottom: none; }
+  .det-must-box {
+    margin-top: 12px; padding: 11px 13px; border-radius: 10px;
+    background: var(--danger-soft); border-left: 3px solid var(--danger); font-size: 14px;
+  }
+  .det-steps { font-size: 15.5px; line-height: 1.85; white-space: pre-wrap; word-break: break-word; }
+  .time-link {
+    color: var(--accent-ink); font-weight: 600; text-decoration: underline;
+    text-decoration-style: dotted; cursor: pointer;
+  }
+  .det-note-box {
+    background: var(--surface); border-radius: 12px; padding: 13px; font-size: 14px; color: var(--ink-2);
+  }
+
+  /* 通用列表行 */
+  .list-row { padding: 10px 4px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .list-row:last-child { border-bottom: none; }
+
+  /* 全屏覆盖页与弹窗 */
+  #overlay { position: fixed; inset: 0; z-index: 60; display: none; background: var(--desk); }
+  #overlay.open { display: flex; flex-direction: column; }
+  .ov-shell { width: 100%; height: 100%; max-width: 880px; margin: 0 auto; background: var(--paper); display: flex; flex-direction: column; }
+  .ov-head { padding: calc(10px + var(--safe-top)) 16px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .ov-title { font-size: 15.5px; font-weight: 600; }
+  .ov-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 20px calc(56px + var(--safe-bottom)); }
+  @media (min-width: 640px) { .ov-body { padding: 22px 40px 64px; } }
+
+  #modal-mask {
+    position: fixed; inset: 0; z-index: 80; display: none;
+    background: rgba(15,16,20,0.36); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  #modal-mask.open { display: flex; }
+  @media (min-width: 520px) { #modal-mask { align-items: center; } }
+  .modal-card { width: 100%; max-width: 440px; background: var(--paper); border-radius: 18px; padding: 20px; box-shadow: 0 18px 48px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .fg { margin-bottom: 14px; }
+  .fl { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(74px + var(--safe-bottom)); transform: translateX(-50%);
+    background: rgba(28,29,33,0.90); color: #fff; padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; z-index: 100; display: none; max-width: 84vw; text-align: center;
+  }
+</style>
+</head>
+<body data-theme="graphite">
+<div id="app">
+  <main id="stage"></main>
+
+  <div id="timer-float"></div>
+
+  <nav id="tabbar">
+    <button class="tab-item active" data-tab="home"></button>
+    <button class="tab-item" data-tab="dishes"></button>
+    <button class="tab-item" data-tab="basket"></button>
+    <button class="tab-item" data-tab="settings"></button>
+  </nav>
+
+  <input type="file" id="f-backup" accept=".json" style="display:none">
+</div>
+
+<div id="overlay">
+  <div class="ov-shell">
+    <div class="ov-head">
+      <button class="btn" id="ov-close">返回</button>
+      <div class="ov-title" id="ov-title"></div>
+      <div id="ov-act"></div>
+    </div>
+    <div class="ov-body" id="ov-body"></div>
+  </div>
+</div>
+
+<div id="modal-mask"><div class="modal-card" id="modal-card"></div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const APP_VERSION = 'v1.0.0';
+  const APP_BUILD   = '2026.04';
+
+  const ICONS = {
+    home: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>',
+    dishes: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+    basket: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg>',
+    settings: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2.2" fill="var(--paper)"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="15" cy="16" r="2.2" fill="var(--paper)"/></svg>',
+    plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 10 17 19 7"/></svg>',
+    chevL: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+    chevR: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+    x: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>',
+    folderSm: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>'
+  };
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  const escHtml = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  let toastT = null;
+  function toast(m) {
+    const el=document.getElementById('toast'); el.textContent=m; el.style.display='block';
+    clearTimeout(toastT); toastT=setTimeout(()=>el.style.display='none',2200);
+  }
+  function openModal({ title, bodyHtml, okText='确定', cancelText='取消', onMount, onOk }) {
+    const mask=document.getElementById('modal-mask'), card=document.getElementById('modal-card');
+    card.innerHTML=`<h3 class="modal-title">${escHtml(title)}</h3><div>${bodyHtml}</div><div class="modal-foot">${cancelText?`<button class="btn" id="md-c">${escHtml(cancelText)}</button>`:''}<button class="btn primary" id="md-o">${escHtml(okText)}</button></div>`;
+    mask.classList.add('open');
+    if(onMount)onMount(card);
+    if(cancelText)document.getElementById('md-c').onclick=()=>mask.classList.remove('open');
+    document.getElementById('md-o').onclick=()=>{ if(!onOk||onOk(card)!==false)mask.classList.remove('open'); };
+  }
+
+  /* ==================== 本地存储与极轻缩略图库 ==================== */
+  const DB_NAME = 'PrivateKitchenCleanDB_v1';
+  let db = null;
+  const imgUrlCache = new Map();
+
+  function openIDB() {
+    return new Promise((res) => {
+      try {
+        if (!window.indexedDB) return res(null);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('images')) d.createObjectStore('images', { keyPath:'id' });
+        };
+        req.onsuccess = e => { db = e.target.result; res(db); };
+        req.onerror = () => res(null);
+      } catch { res(null); }
+    });
+  }
+  function idbPut(s, o) {
+    if (!db) return Promise.resolve();
+    return new Promise((r)=>{ try{ const tx=db.transaction(s,'readwrite'); tx.objectStore(s).put(o); tx.oncomplete=()=>r(); tx.onerror=()=>r(); }catch{r();} });
+  }
+  function idbGet(s, id) {
+    if (!db) return Promise.resolve(null);
+    return new Promise((r)=>{ try{ const tx=db.transaction(s,'readonly'); const q=tx.objectStore(s).get(id); q.onsuccess=()=>r(q.result); q.onerror=()=>r(null); }catch{r(null);} });
+  }
+  function idbGetAll(s) {
+    if (!db) return Promise.resolve([]);
+    return new Promise((r)=>{ try{ const tx=db.transaction(s,'readonly'); const q=tx.objectStore(s).getAll(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>r([]); }catch{r([]);} });
+  }
+
+  async function compressAndSaveImage(file) {
+    const img = await new Promise((res, rej) => {
+      const i = new Image(), u = URL.createObjectURL(file);
+      i.onload = () => { URL.revokeObjectURL(u); res(i); };
+      i.onerror = rej; i.src = u;
+    });
+    const maxW = 540, scale = Math.min(1, maxW / img.width);
+    const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    const dataUrl = cv.toDataURL('image/jpeg', 0.74);
+    const kb = Math.round((dataUrl.length * 0.75) / 1024);
+    const id = 'pkimg_' + uid();
+    if (db) {
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.74));
+      await idbPut('images', { id, blob });
+      imgUrlCache.set(id, URL.createObjectURL(blob));
+    } else {
+      try { localStorage.setItem('pkimg_fb_' + id, dataUrl); } catch {}
+      imgUrlCache.set(id, dataUrl);
+    }
+    return { id, kb };
+  }
+
+  async function getImgUrl(id) {
+    if (!id) return '';
+    if (imgUrlCache.has(id)) return imgUrlCache.get(id);
+    if (db) {
+      const rec = await idbGet('images', id);
+      if (rec?.blob) { const u = URL.createObjectURL(rec.blob); imgUrlCache.set(id, u); return u; }
+    }
+    const fb = localStorage.getItem('pkimg_fb_' + id);
+    if (fb) { imgUrlCache.set(id, fb); return fb; }
+    return '';
+  }
+
+  /* ==================== 数据状态（纯空起步，零预设废话） ==================== */
+  const STORAGE_KEY = 'private_kitchen_clean_v1';
+  const defaultState = () => ({
+    version: APP_VERSION,
+    settings: {
+      theme: 'graphite',
+      apiUrl: 'https://api.deepseek.com/v1/chat/completions', apiKey: '', apiModel: 'deepseek-chat'
+    },
+    folders: [],  // [{ id, name, parentId: null | folderId }]
+    recipes: [],  // [{ id, name, imgId, folderIds:[], ingredients:[{name,qty}], mustHave:'', steps:'', note:'' }]
+    baskets: [
+      { id: 'default', name: '默认备菜栏', items: [], quotas: {}, cooking: null }
+      // items: [{ recipeId, checked:true }], cooking: null | [{ recipeId, done:false }]
+    ],
+    activeBasketId: 'default'
+  });
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const p = JSON.parse(raw), d = defaultState();
+      const st = { ...d, ...p, settings: { ...d.settings, ...(p.settings||{}) } };
+      if (!st.baskets?.length) st.baskets = d.baskets;
+      if (!st.baskets.some(b => b.id === st.activeBasketId)) st.activeBasketId = st.baskets[0].id;
+      return st;
+    } catch { return defaultState(); }
+  }
+  function saveState() {
+    state.version = APP_VERSION;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch { toast('存储空间接近上限，请及时导出备份'); }
+  }
+
+  /* ==================== 离线轻量化倒计时 ==================== */
+  const timers = [];
+  let audioCtx = null;
+  function playChime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.type='sine'; o.frequency.value=freq;
+        g.gain.setValueAtTime(0.001, now+i*0.14);
+        g.gain.exponentialRampToValueAtTime(0.22, now+i*0.14+0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, now+i*0.14+0.42);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now+i*0.14); o.stop(now+i*0.14+0.45);
+      });
+    } catch {}
+  }
+  function startTimer(label, sec) {
+    try { const Ctx = window.AudioContext || window.webkitAudioContext; if(Ctx && !audioCtx) audioCtx = new Ctx(); } catch {}
+    const id = uid(), obj = { id, label, remain: sec };
+    obj.iv = setInterval(() => {
+      obj.remain--;
+      if (obj.remain <= 0) {
+        clearInterval(obj.iv); playChime(); setTimeout(playChime, 800);
+        toast('倒计时结束：' + obj.label);
+        const i = timers.findIndex(x=>x.id===id); if(i>=0) timers.splice(i,1);
+      }
+      renderTimers();
+    }, 1000);
+    timers.push(obj); renderTimers(); toast('已开始倒计时：' + label);
+  }
+  function renderTimers() {
+    const el = document.getElementById('timer-float');
+    if (!timers.length) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    el.innerHTML = timers.map(t => {
+      const m=Math.floor(t.remain/60), s=String(t.remain%60).padStart(2,'0');
+      return `<span class="tm-chip"><span>${escHtml(t.label)}</span><span class="tm-clock">${m}:${s}</span><button data-tstop="${t.id}" style="color:#9AA0AE;font-size:13px;">✕</button></span>`;
+    }).join('');
+    el.querySelectorAll('[data-tstop]').forEach(b=>b.onclick=()=>{
+      const i=timers.findIndex(x=>x.id===b.dataset.tstop); if(i>=0){clearInterval(timers[i].iv);timers.splice(i,1);renderTimers();}
+    });
+  }
+
+  /* ==================== 文件夹层级辅助 ==================== */
+  function getFolderPathName(fid) {
+    const parts = [];
+    let cur = state.folders.find(f => f.id === fid);
+    let guard = 0;
+    while (cur && guard++ < 10) {
+      parts.unshift(cur.name);
+      cur = cur.parentId ? state.folders.find(f => f.id === cur.parentId) : null;
+    }
+    return parts.join(' / ');
+  }
+  function getDescendantFolderIds(fid) {
+    const set = new Set([fid]);
+    let added = true;
+    while (added) {
+      added = false;
+      state.folders.forEach(f => {
+        if (f.parentId && set.has(f.parentId) && !set.has(f.id)) { set.add(f.id); added = true; }
+      });
+    }
+    return set;
+  }
+  function getActiveBasket() {
+    return state.baskets.find(b => b.id === state.activeBasketId) || state.baskets[0];
+  }
+  function toggleAddToActiveBasket(recipeId) {
+    const bk = getActiveBasket();
+    const idx = bk.items.findIndex(it => it.recipeId === recipeId);
+    if (idx >= 0) { bk.items.splice(idx, 1); toast(`已从「${bk.name}」移出`); }
+    else { bk.items.push({ recipeId, checked: true }); toast(`已加入「${bk.name}」`); }
+    saveState(); render();
+  }
+
+  /* ==================== 路由与渲染总控 ==================== */
+  const ui = {
+    tab: 'home',          // 'home' | 'dishes' | 'basket' | 'settings'
+    searchDraft: '',
+    conds: [],            // [{ type:'kw'|'folder', val, label }]
+    curFolderId: null     // 菜品页当前所在文件夹 null=根目录
+  };
+
+  function renderTabBar() {
+    const bk = getActiveBasket();
+    const cnt = bk.items.length;
+    const tabs = [
+      { id:'home',     icon:ICONS.home,     label:'首页' },
+      { id:'dishes',   icon:ICONS.dishes,   label:'菜品' },
+      { id:'basket',   icon:ICONS.basket,   label:'备菜栏', badge:cnt },
+      { id:'settings', icon:ICONS.settings, label:'设置' }
+    ];
+    const bar = document.getElementById('tabbar');
+    bar.innerHTML = tabs.map(t => `
+      <button class="tab-item ${ui.tab===t.id?'active':''}" data-tab="${t.id}">
+        ${t.icon}
+        <span>${t.label}</span>
+        ${t.badge ? `<span class="tab-badge">${t.badge}</span>` : ''}
+      </button>
+    `).join('');
+    bar.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; render(); });
+  }
+
+  function render() {
+    document.body.dataset.theme = state.settings.theme || 'graphite';
+    renderTabBar();
+    if (ui.tab === 'home') renderHome();
+    else if (ui.tab === 'dishes') renderDishes();
+    else if (ui.tab === 'basket') renderBasket();
+    else renderSettings();
+  }
+
+  /* 公共折叠菜品卡片渲染（只露出图、菜名、标签、+号） */
+  function buildCardHtml(r) {
+    const bk = getActiveBasket();
+    const inBk = bk.items.some(it => it.recipeId === r.id);
+    const fNames = (r.folderIds || []).map(fid => state.folders.find(f=>f.id===fid)?.name).filter(Boolean);
+    return `
+      <div class="r-card" data-open-r="${r.id}">
+        ${r.imgId ? `<img class="r-thumb" data-kid="${r.imgId}" alt="">` : ''}
+        <div class="r-card-mid">
+          <div class="r-card-name">${escHtml(r.name)}</div>
+          ${fNames.length ? `<div class="r-card-tags">${fNames.map(n=>`<span class="r-tag">${escHtml(n)}</span>`).join('')}</div>` : ''}
+        </div>
+        <button class="r-plus-btn ${inBk?'in-cart':''}" data-add-r="${r.id}" title="${inBk?'移出当前备菜栏':'加入当前备菜栏'}">${inBk ? ICONS.check : '+'}</button>
+      </div>
+    `;
+  }
+  function bindCardsAndImages(container) {
+    container.querySelectorAll('.r-thumb[data-kid]').forEach(async im => {
+      const u = await getImgUrl(im.dataset.kid); if (u) im.src = u;
+    });
+    container.querySelectorAll('[data-add-r]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); toggleAddToActiveBasket(b.dataset.addR);
+    });
+    container.querySelectorAll('[data-open-r]').forEach(el => el.onclick = () => openRecipeDetail(el.dataset.openR));
+  }
+
+  /* ==================== 1. 首页（搜索 + 多条件叠加） ==================== */
+  function renderHome() {
+    const stage = document.getElementById('stage');
+    const draft = ui.searchDraft.trim().toLowerCase();
+
+    const matched = state.recipes.filter(r => {
+      const rFolderFull = (r.folderIds||[]).map(fid => getFolderPathName(fid)).join(' ');
+      const blob = `${r.name} ${(r.ingredients||[]).map(i=>i.name).join(' ')} ${r.mustHave||''} ${rFolderFull}`.toLowerCase();
+
+      // 实时输入草稿过滤
+      if (draft && !blob.includes(draft)) return false;
+
+      // 已锁定的多条件必须全部满足
+      for (const c of ui.conds) {
+        if (c.type === 'kw') {
+          if (!blob.includes(c.val.toLowerCase())) return false;
+        } else if (c.type === 'folder') {
+          const desc = getDescendantFolderIds(c.val);
+          if (!(r.folderIds||[]).some(fid => desc.has(fid))) return false;
+        }
+      }
+      return true;
+    });
+
+    const activeFolderIds = new Set(ui.conds.filter(c=>c.type==='folder').map(c=>c.val));
+
+    stage.innerHTML = `
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          ${ICONS.home}
+          <input id="hm-q" placeholder="搜索菜名、食材、标签（回车可叠加多个条件）" value="${escHtml(ui.searchDraft)}">
+          ${ui.searchDraft ? `<button id="hm-q-add" class="btn soft" style="height:26px;font-size:12px;padding:0 8px;">叠加</button>` : ''}
+        </div>
+        <button class="add-circle-btn" id="hm-new" title="添加新菜">${ICONS.plus}</button>
+      </div>
+
+      ${ui.conds.length ? `
+        <div class="cond-row">
+          ${ui.conds.map((c, idx) => `
+            <span class="cond-chip">
+              <span>${escHtml(c.label)}</span>
+              <button data-rm-c="${idx}" style="color:#fff;display:inline-flex;">${ICONS.x}</button>
+            </span>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${state.folders.length ? `
+        <div class="tag-pool">
+          ${state.folders.map(f => `
+            <button class="tag-pill ${activeFolderIds.has(f.id)?'active':''}" data-pick-f="${f.id}">${escHtml(f.name)}</button>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${matched.length ? `
+        <div class="card-grid">${matched.map(buildCardHtml).join('')}</div>
+      ` : `
+        <div class="empty-box">
+          ${state.recipes.length ? '没有同时满足以上条件的菜品' : '还没有菜谱，点右上角 + 记入你的第一道拿手菜'}
+        </div>
+      `}
+    `;
+
+    const inp = document.getElementById('hm-q');
+    inp.oninput = e => { ui.searchDraft = e.target.value; renderHome(); const nInp=document.getElementById('hm-q'); nInp.focus(); nInp.setSelectionRange(nInp.value.length,nInp.value.length); };
+    inp.onkeydown = e => {
+      if (e.key === 'Enter' && ui.searchDraft.trim()) {
+        const v = ui.searchDraft.trim();
+        if (!ui.conds.some(c=>c.type==='kw'&&c.val===v)) ui.conds.push({ type:'kw', val:v, label:v });
+        ui.searchDraft = ''; renderHome();
+      }
+    };
+    const addBtn = document.getElementById('hm-q-add');
+    if (addBtn) addBtn.onclick = () => {
+      const v = ui.searchDraft.trim(); if (!v) return;
+      if (!ui.conds.some(c=>c.type==='kw'&&c.val===v)) ui.conds.push({ type:'kw', val:v, label:v });
+      ui.searchDraft = ''; renderHome();
+    };
+    document.getElementById('hm-new').onclick = () => openRecipeEditor(null, []);
+
+    stage.querySelectorAll('[data-rm-c]').forEach(b => b.onclick = () => {
+      ui.conds.splice(Number(b.dataset.rmC), 1); renderHome();
+    });
+    stage.querySelectorAll('[data-pick-f]').forEach(b => b.onclick = () => {
+      const fid = b.dataset.pickF;
+      const idx = ui.conds.findIndex(c=>c.type==='folder'&&c.val===fid);
+      if (idx >= 0) ui.conds.splice(idx, 1);
+      else {
+        const f = state.folders.find(x=>x.id===fid);
+        if (f) ui.conds.push({ type:'folder', val:fid, label:f.name });
+      }
+      renderHome();
+    });
+    bindCardsAndImages(stage);
+  }
+
+  /* ==================== 2. 菜品（多层自建文件夹系统） ==================== */
+  function renderDishes() {
+    const stage = document.getElementById('stage');
+    const curId = ui.curFolderId;
+
+    // 构建面包屑路径
+    const crumbs = [];
+    let p = curId ? state.folders.find(f=>f.id===curId) : null;
+    let guard = 0;
+    while (p && guard++ < 12) {
+      crumbs.unshift(p);
+      p = p.parentId ? state.folders.find(f=>f.id===p.parentId) : null;
+    }
+
+    const subFolders = state.folders.filter(f => (f.parentId || null) === curId);
+    const curRecipes = state.recipes.filter(r => curId ? (r.folderIds||[]).includes(curId) : !(r.folderIds||[]).length);
+
+    stage.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">菜品文件夹</h3>
+        <div style="display:flex;gap:6px;">
+          <button class="btn soft" id="ds-new-f">+ 新建文件夹</button>
+          <button class="btn primary" id="ds-new-r">+ 记新菜</button>
+        </div>
+      </div>
+
+      <div class="crumb-bar">
+        <span class="crumb-item ${!curId?'current':''}" data-go-f="">全部</span>
+        ${crumbs.map((c, idx) => `
+          <span>/</span>
+          <span class="crumb-item ${idx===crumbs.length-1?'current':''}" data-go-f="${c.id}">${escHtml(c.name)}</span>
+        `).join('')}
+      </div>
+
+      ${subFolders.length ? `
+        <div class="folder-list">
+          ${subFolders.map(f => {
+            const desc = getDescendantFolderIds(f.id);
+            const cnt = state.recipes.filter(r=>(r.folderIds||[]).some(fid=>desc.has(fid))).length;
+            return `
+              <div class="folder-row" data-go-f="${f.id}">
+                <div class="folder-left">
+                  ${ICONS.folderSm}
+                  <span class="folder-name">${escHtml(f.name)}</span>
+                  <span class="sub-txt">(${cnt})</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn" style="height:28px;font-size:12px;" data-ren-f="${f.id}">改名</button>
+                  <button class="btn danger" style="height:28px;font-size:12px;" data-del-f="${f.id}">删</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
+
+      <div class="sec-head">
+        <span class="sub-txt">${curId ? '当前文件夹内的菜品' : '未归入文件夹的菜品'} (${curRecipes.length})</span>
+      </div>
+      ${curRecipes.length ? `<div class="card-grid">${curRecipes.map(buildCardHtml).join('')}</div>`
+        : `<div class="empty-box">${subFolders.length ? '当前层级暂无直接存放的菜品，可进入子文件夹或点右上角记新菜' : '当前为空，可新建文件夹分类，或直接记一道新菜'}</div>`}
+    `;
+
+    stage.querySelectorAll('[data-go-f]').forEach(el => el.onclick = e => {
+      if (e.target.closest('[data-ren-f]') || e.target.closest('[data-del-f]')) return;
+      ui.curFolderId = el.dataset.goF || null; renderDishes();
+    });
+    document.getElementById('ds-new-f').onclick = () => openNewFolderModal(curId, () => renderDishes());
+    document.getElementById('ds-new-r').onclick = () => openRecipeEditor(null, curId ? [curId] : []);
+
+    stage.querySelectorAll('[data-ren-f]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const f = state.folders.find(x=>x.id===b.dataset.renF); if (!f) return;
+      openModal({
+        title:'重命名文件夹', bodyHtml:`<input class="fi" id="m-rf" value="${escHtml(f.name)}">`,
+        onMount:()=>document.getElementById('m-rf').focus(),
+        onOk:()=>{ const v=document.getElementById('m-rf').value.trim(); if(!v)return false; f.name=v; saveState(); renderDishes(); }
+      });
+    });
+    stage.querySelectorAll('[data-del-f]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const f = state.folders.find(x=>x.id===b.dataset.delF); if (!f) return;
+      openModal({
+        title:`删除文件夹「${f.name}」？`,
+        bodyHtml:`<div class="sub-txt">仅删除文件夹本身及子文件夹层级，里面的菜谱会安全保留。</div>`,
+        onOk:()=>{
+          const rmIds = getDescendantFolderIds(f.id);
+          state.folders = state.folders.filter(x=>!rmIds.has(x.id));
+          state.recipes.forEach(r => { r.folderIds = (r.folderIds||[]).filter(id=>!rmIds.has(id)); });
+          if (rmIds.has(ui.curFolderId)) ui.curFolderId = null;
+          saveState(); renderDishes();
+        }
+      });
+    });
+    bindCardsAndImages(stage);
+  }
+
+  function openNewFolderModal(parentId, onDone) {
+    const parentOpts = `<option value="">根目录（顶层）</option>` +
+      state.folders.map(f=>`<option value="${f.id}" ${f.id===parentId?'selected':''}>${escHtml(getFolderPathName(f.id))}</option>`).join('');
+    openModal({
+      title:'新建文件夹',
+      bodyHtml:`
+        <div class="fg"><label class="fl">文件夹名称</label><input class="fi" id="m-nf-n" placeholder="如：按厨具 / 空气炸锅 / 甜汤"></div>
+        <div class="fg"><label class="fl">上级位置</label><select class="fs" id="m-nf-p">${parentOpts}</select></div>
+      `,
+      onMount:()=>document.getElementById('m-nf-n').focus(),
+      onOk:()=>{
+        const name = document.getElementById('m-nf-n').value.trim(); if (!name) return false;
+        const pid = document.getElementById('m-nf-p').value || null;
+        const nf = { id: uid(), name, parentId: pid };
+        state.folders.push(nf); saveState();
+        if (onDone) onDone(nf);
+      }
+    });
+  }
+
+  /* ==================== 3. 备菜栏（左右切换多清单 + 淘宝勾选 + 选好了做菜核销） ==================== */
+  function renderBasket() {
+    const stage = document.getElementById('stage');
+    const bks = state.baskets;
+    const curIdx = Math.max(0, bks.findIndex(b => b.id === state.activeBasketId));
+    const bk = bks[curIdx];
+
+    // 进入「做菜进行中」模式（点过“选好了”）
+    if (bk.cooking && bk.cooking.length) {
+      const todoList = bk.cooking.filter(x => !x.done);
+      const doneList = bk.cooking.filter(x => x.done);
+
+      stage.innerHTML = `
+        <div class="sec-head">
+          <div>
+            <h3 class="sec-title">正在做菜 · ${escHtml(bk.name)}</h3>
+            <div class="sub-txt">点菜名看做法，炒完一道点确认一道</div>
+          </div>
+          <button class="btn" id="ck-back">返回备菜栏</button>
+        </div>
+
+        ${todoList.length ? `
+          <div class="panel">
+            ${todoList.map(item => {
+              const r = state.recipes.find(x=>x.id===item.recipeId); if (!r) return '';
+              return `
+                <div class="list-row">
+                  <div style="flex:1;min-width:0;cursor:pointer;" data-open-r="${r.id}">
+                    <div style="font-weight:600;font-size:15.5px;">${escHtml(r.name)}</div>
+                    <div class="sub-txt">${escHtml((r.ingredients||[]).map(i=>i.name).slice(0,5).join('、') || '点开查看做法')}</div>
+                  </div>
+                  <button class="btn primary" data-ck-done="${r.id}">做好了</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="panel" style="text-align:center;padding:28px 16px;">
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px;">本顿菜品全部做好了</div>
+            <div class="sub-txt" style="margin-bottom:14px;">已完成的菜品可以一键清理收工</div>
+            <button class="btn primary" id="ck-finish">收工完成</button>
+          </div>
+        `}
+
+        ${doneList.length ? `
+          <div class="sec-head"><span class="sub-txt">已完成 (${doneList.length})</span></div>
+          <div class="panel" style="opacity:0.65;">
+            ${doneList.map(item => {
+              const r = state.recipes.find(x=>x.id===item.recipeId); if (!r) return '';
+              return `
+                <div class="list-row">
+                  <span style="text-decoration:line-through;" data-open-r="${r.id}">${escHtml(r.name)}</span>
+                  <button class="btn" style="height:26px;font-size:12px;" data-ck-undo="${r.id}">撤回</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      `;
+
+      stage.querySelectorAll('[data-open-r]').forEach(el => el.onclick = () => openRecipeDetail(el.dataset.openR));
+      stage.querySelectorAll('[data-ck-done]').forEach(b => b.onclick = () => {
+        const t = bk.cooking.find(x=>x.recipeId===b.dataset.ckDone); if (t) t.done = true;
+        saveState(); renderBasket();
+      });
+      stage.querySelectorAll('[data-ck-undo]').forEach(b => b.onclick = () => {
+        const t = bk.cooking.find(x=>x.recipeId===b.dataset.ckUndo); if (t) t.done = false;
+        saveState(); renderBasket();
+      });
+      document.getElementById('ck-back').onclick = () => { bk.cooking = null; saveState(); renderBasket(); };
+      const fin = document.getElementById('ck-finish');
+      if (fin) fin.onclick = () => {
+        const doneIds = new Set(bk.cooking.map(x=>x.recipeId));
+        bk.items = bk.items.filter(it => !doneIds.has(it.recipeId));
+        bk.cooking = null; saveState(); render(); toast('本顿收工');
+      };
+      return;
+    }
+
+    // 正常备菜栏（购物车模式）
+    // 清理已被删的菜谱引用
+    bk.items = bk.items.filter(it => state.recipes.some(r=>r.id===it.recipeId));
+    const checkedItems = bk.items.filter(it => it.checked);
+    const quotaEntries = Object.entries(bk.quotas || {}).filter(([,v]) => v > 0);
+
+    // 合并所勾选菜品的用料清单
+    const buyMap = new Map(), mustReminders = [];
+    checkedItems.forEach(it => {
+      const r = state.recipes.find(x=>x.id===it.recipeId); if (!r) return;
+      (r.ingredients || []).forEach(ing => {
+        const nm = ing.name.trim(); if (!nm) return;
+        if (!buyMap.has(nm)) buyMap.set(nm, []);
+        buyMap.get(nm).push(`${ing.qty||'适量'}(${r.name})`);
+      });
+      if (r.mustHave?.trim()) mustReminders.push(`${r.name}：${r.mustHave.trim()}`);
+    });
+
+    const allChecked = bk.items.length > 0 && checkedItems.length === bk.items.length;
+
+    stage.innerHTML = `
+      <div class="basket-switcher">
+        <button class="sw-arrow" id="bk-prev" title="切换到左边清单">${ICONS.chevL}</button>
+        <button class="sw-title-btn" id="bk-manage">${escHtml(bk.name)} (${bk.items.length})</button>
+        <button class="sw-arrow" id="bk-next" title="切换到右边清单">${ICONS.chevR}</button>
+        <button class="btn soft" id="bk-new" style="height:28px;font-size:12px;">+ 清单</button>
+      </div>
+
+      ${quotaEntries.length ? `
+        <div class="quota-strip">
+          ${quotaEntries.map(([fid, need]) => {
+            const f = state.folders.find(x=>x.id===fid); if (!f) return '';
+            const desc = getDescendantFolderIds(fid);
+            const have = bk.items.filter(it => {
+              const r = state.recipes.find(x=>x.id===it.recipeId);
+              return (r?.folderIds||[]).some(x=>desc.has(x));
+            }).length;
+            const left = need - have;
+            return `<button class="q-pill ${left<=0?'ok':''}" data-go-quota="${fid}">${escHtml(f.name)} ${have}/${need}${left>0?' (差'+left+')':' ✓'}</button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+
+      ${bk.items.length ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <button class="btn" id="bk-chk-all" style="height:28px;font-size:12px;">${allChecked?'取消全选':'全选'}</button>
+          <div style="display:flex;gap:6px;">
+            ${bks.length > 1 ? `<button class="btn" id="bk-move" style="height:28px;font-size:12px;">移到别的栏</button>` : ''}
+            <button class="btn danger" id="bk-rm-sel" style="height:28px;font-size:12px;">移除勾选</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          ${bk.items.map(it => {
+            const r = state.recipes.find(x=>x.id===it.recipeId); if (!r) return '';
+            const tags = (r.folderIds||[]).map(fid=>state.folders.find(f=>f.id===fid)?.name).filter(Boolean).join(' · ');
+            return `
+              <div class="cart-row">
+                <button class="chk-box ${it.checked?'checked':''}" data-bchk="${r.id}">${it.checked?ICONS.check:''}</button>
+                <div style="flex:1;min-width:0;cursor:pointer;" data-open-r="${r.id}">
+                  <div style="font-weight:600;font-size:15px;">${escHtml(r.name)}</div>
+                  ${tags ? `<div class="sub-txt">${escHtml(tags)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${checkedItems.length ? `
+          <div class="sec-head">
+            <h3 class="sec-title">用料汇总 (${buyMap.size})</h3>
+            <button class="btn soft" id="bk-cp-buy" style="height:28px;font-size:12px;">复制清单</button>
+          </div>
+          <div class="panel">
+            ${mustReminders.length ? `<div class="det-must-box" style="margin-top:0;margin-bottom:10px;">${mustReminders.map(m=>escHtml(m)).join('<br>')}</div>` : ''}
+            ${Array.from(buyMap.entries()).map(([nm, refs]) => `
+              <div class="list-row">
+                <span style="font-weight:600;">${escHtml(nm)}</span>
+                <span class="sub-txt">${escHtml(refs.join(' + '))}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div class="checkout-bar">
+          <span style="font-size:14px;">已勾选 <b>${checkedItems.length}</b> 道菜</span>
+          <button class="btn primary" id="bk-start-cook">选好了，开始做</button>
+        </div>
+      ` : `
+        <div class="empty-box">
+          「${escHtml(bk.name)}」里还没有菜<br>
+          <span style="font-size:12.5px;">去首页或菜品页点卡片上的 + 即可加到当前清单</span>
+        </div>
+      `}
+    `;
+
+    document.getElementById('bk-prev').onclick = () => {
+      const ni = (curIdx - 1 + bks.length) % bks.length;
+      state.activeBasketId = bks[ni].id; saveState(); render();
+    };
+    document.getElementById('bk-next').onclick = () => {
+      const ni = (curIdx + 1) % bks.length;
+      state.activeBasketId = bks[ni].id; saveState(); render();
+    };
+    document.getElementById('bk-new').onclick = () => openBasketConfigModal();
+    document.getElementById('bk-manage').onclick = () => openBasketConfigModal(bk.id);
+
+    stage.querySelectorAll('[data-go-quota]').forEach(b => b.onclick = () => {
+      ui.tab = 'dishes'; ui.curFolderId = b.dataset.goQuota; render();
+    });
+    stage.querySelectorAll('[data-bchk]').forEach(b => b.onclick = () => {
+      const it = bk.items.find(x=>x.recipeId===b.dataset.bchk); if (it) it.checked = !it.checked;
+      saveState(); renderBasket();
+    });
+    stage.querySelectorAll('[data-open-r]').forEach(el => el.onclick = () => openRecipeDetail(el.dataset.openR));
+
+    const chkAll = document.getElementById('bk-chk-all');
+    if (chkAll) chkAll.onclick = () => { bk.items.forEach(it=>it.checked=!allChecked); saveState(); renderBasket(); };
+
+    const rmSel = document.getElementById('bk-rm-sel');
+    if (rmSel) rmSel.onclick = () => {
+      if (!checkedItems.length) return toast('请先勾选要移除的菜');
+      bk.items = bk.items.filter(it=>!it.checked); saveState(); render();
+    };
+
+    const mvBtn = document.getElementById('bk-move');
+    if (mvBtn) mvBtn.onclick = () => {
+      if (!checkedItems.length) return toast('请先勾选要移动的菜');
+      const targets = bks.filter(x=>x.id!==bk.id);
+      openModal({
+        title:'移动到哪个备菜栏',
+        bodyHtml:`<select class="fs" id="m-mv-t">${targets.map(t=>`<option value="${t.id}">${escHtml(t.name)}</option>`).join('')}</select>`,
+        onOk:()=>{
+          const tid = document.getElementById('m-mv-t').value;
+          const tb = bks.find(x=>x.id===tid); if (!tb) return;
+          checkedItems.forEach(it => { if (!tb.items.some(x=>x.recipeId===it.recipeId)) tb.items.push({ recipeId:it.recipeId, checked:true }); });
+          bk.items = bk.items.filter(it=>!it.checked); saveState(); render(); toast(`已移入「${tb.name}」`);
+        }
+      });
+    };
+
+    const cpBuy = document.getElementById('bk-cp-buy');
+    if (cpBuy) cpBuy.onclick = () => {
+      const txt = Array.from(buyMap.entries()).map(([k,v])=>`${k}：${v.join(' + ')}`).join('\n');
+      navigator.clipboard?.writeText(txt).then(()=>toast('用料清单已复制'));
+    };
+
+    const startCook = document.getElementById('bk-start-cook');
+    if (startCook) startCook.onclick = () => {
+      if (!checkedItems.length) return toast('请先勾选今天要做的菜');
+      bk.cooking = checkedItems.map(it => ({ recipeId: it.recipeId, done: false }));
+      saveState(); renderBasket();
+    };
+  }
+
+  function openBasketConfigModal(id) {
+    const isDefault = id === 'default';
+    const bk = id ? state.baskets.find(b=>b.id===id) : { id:null, name:'', quotas:{} };
+    openOverlay(id ? '管理备菜栏' : '新建备菜栏', `<button class="btn primary" id="bc-save">保存</button>`, `
+      <div class="fg">
+        <label class="fl">清单名称（如：过年12道菜、朋友聚餐）</label>
+        <input class="fi" id="bc-name" value="${escHtml(bk.name)}" ${isDefault?'readonly':''}>
+      </div>
+      ${state.folders.length ? `
+        <div class="fg">
+          <label class="fl">可选配额（设定这一桌各需要几道什么菜，全部填 0 则不限）</label>
+          <div class="panel">
+            ${state.folders.map(f => `
+              <div class="list-row">
+                <span>${escHtml(getFolderPathName(f.id))}</span>
+                <input class="fi" type="number" min="0" data-bq="${f.id}" value="${bk.quotas?.[f.id]||0}" style="width:86px;text-align:center;">
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${(id && !isDefault) ? `<div style="text-align:right;margin-top:16px;"><button class="btn danger" id="bc-del">删除这个备菜栏</button></div>` : ''}
+    `, body => {
+      document.getElementById('bc-save').onclick = () => {
+        const name = document.getElementById('bc-name').value.trim(); if (!name) return toast('请填名称');
+        const quotas = {};
+        body.querySelectorAll('[data-bq]').forEach(inp => {
+          const v = parseInt(inp.value, 10) || 0;
+          if (v > 0) quotas[inp.dataset.bq] = v;
+        });
+        if (bk.id) { bk.name = name; bk.quotas = quotas; }
+        else {
+          const nb = { id: uid(), name, items: [], quotas, cooking: null };
+          state.baskets.push(nb); state.activeBasketId = nb.id;
+        }
+        saveState(); closeOverlay(); render();
+      };
+      const del = document.getElementById('bc-del');
+      if (del) del.onclick = () => {
+        state.baskets = state.baskets.filter(x=>x.id!==bk.id);
+        state.activeBasketId = 'default'; saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  /* ==================== 4. 设置页（版本标识 + 换色 + AI导入 + 备份） ==================== */
+  function renderSettings() {
+    const s = state.settings;
+    const themes = [
+      { id:'graphite', name:'极简墨黑', hex:'#2B2D33' },
+      { id:'indigo', name:'深海靛蓝', hex:'#3A5AFE' },
+      { id:'amber', name:'暖调琥珀', hex:'#C86D1F' },
+      { id:'sage', name:'鼠尾草绿', hex:'#2D7A5F' },
+      { id:'terracotta', name:'陶土豆沙', hex:'#B84C56' }
+    ];
+
+    document.getElementById('stage').innerHTML = `
+      <div class="sec-head"><h3 class="sec-title">设置与工具</h3></div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b>当前版本</b>
+          <span style="font-weight:700;color:var(--accent-ink);">${APP_VERSION} (${APP_BUILD})</span>
+        </div>
+        <div class="sub-txt" style="margin-top:6px;">
+          本版基线：底部四栏架构 · 纯空起步 · 多层自建文件夹 · 备菜栏左右切换与做菜核销 · 严格食谱详情排版。
+        </div>
+      </div>
+
+      <div class="sec-head"><h3 class="sec-title">主题配色</h3></div>
+      <div class="panel">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${themes.map(t=>`<button class="btn ${s.theme===t.id?'primary':''}" data-th="${t.id}"><span style="width:11px;height:11px;border-radius:6px;background:${t.hex};border:1px solid rgba(255,255,255,0.45);"></span><span>${t.name}</span></button>`).join('')}
+        </div>
+      </div>
+
+      <div class="sec-head"><h3 class="sec-title">AI 拆谱入库</h3></div>
+      <div class="panel">
+        <div class="sub-txt" style="margin-bottom:10px;">粘贴网上找的做法或口述文字，拆成标准菜谱直接存进菜谱库。</div>
+        <button class="btn primary" id="st-open-ai">打开 AI 拆谱导入</button>
+      </div>
+
+      <div class="sec-head"><h3 class="sec-title">直连大模型 API（选填）</h3></div>
+      <div class="panel">
+        <div class="fg"><label class="fl">API 地址</label><input class="fi" id="st-url" value="${escHtml(s.apiUrl)}"></div>
+        <div class="fg"><label class="fl">API Key</label><input class="fi" type="password" id="st-key" value="${escHtml(s.apiKey)}"></div>
+        <div class="fg"><label class="fl">模型名</label><input class="fi" id="st-mod" value="${escHtml(s.apiModel)}"></div>
+        <button class="btn soft" id="st-save-api">保存 API 配置</button>
+      </div>
+
+      <div class="sec-head"><h3 class="sec-title">数据备份与搬家</h3></div>
+      <div class="panel" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn primary" id="st-exp">导出带图备份 (.json)</button>
+        <button class="btn" id="st-imp">从备份恢复</button>
+      </div>
+    `;
+
+    document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{ s.theme=b.dataset.th; saveState(); render(); });
+    document.getElementById('st-open-ai').onclick = openAIImporter;
+    document.getElementById('st-save-api').onclick = () => {
+      s.apiUrl=document.getElementById('st-url').value.trim();
+      s.apiKey=document.getElementById('st-key').value.trim();
+      s.apiModel=document.getElementById('st-mod').value.trim();
+      saveState(); toast('API 配置已保存');
+    };
+    document.getElementById('st-exp').onclick = async () => {
+      const imgs = await idbGetAll('images'), encoded = [];
+      for (const im of imgs) {
+        const b64 = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(im.blob); });
+        encoded.push({ id:im.id, dataUrl:b64 });
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: APP_VERSION, state, images: encoded })], {type:'application/json'}));
+      a.download = `私人风味厨房_${APP_VERSION}_${todayStr()}.json`; a.click(); toast('备份已导出');
+    };
+    document.getElementById('st-imp').onclick = () => document.getElementById('f-backup').click();
+    document.getElementById('f-backup').onchange = async e => {
+      const f = e.target.files?.[0]; e.target.value=''; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text()); if (!d.state?.recipes) return toast('无效的备份文件');
+        state = { ...defaultState(), ...d.state }; saveState();
+        if (Array.isArray(d.images)) for (const im of d.images) { const b=await(await fetch(im.dataUrl)).blob(); await idbPut('images',{id:im.id,blob:b}); }
+        imgUrlCache.clear(); render(); toast('恢复成功');
+      } catch { toast('读取失败'); }
+    };
+  }
+
+  /* ==================== 菜谱详情页（图 -> 菜名标签 -> 用料 -> 少了不行 -> 步骤 -> 底部个人备注） ==================== */
+  function linkifySteps(text) {
+    return escHtml(text).replace(/(\d+(?:\.\d+)?)\s*(分钟|分|小时|秒)/g, (full, num, unit) => {
+      const sec = unit==='小时' ? Math.round(Number(num)*3600) : (unit==='秒' ? Math.round(Number(num)) : Math.round(Number(num)*60));
+      return `<span class="time-link" data-tsec="${sec}" data-tlbl="${escHtml(full)}">${full}</span>`;
+    });
+  }
+
+  async function openRecipeDetail(id) {
+    const r = state.recipes.find(x=>x.id===id); if (!r) return;
+    const imgUrl = r.imgId ? await getImgUrl(r.imgId) : '';
+    const bk = getActiveBasket();
+    const inBk = bk.items.some(it => it.recipeId === r.id);
+    const fNames = (r.folderIds||[]).map(fid=>state.folders.find(f=>f.id===fid)?.name).filter(Boolean);
+
+    openOverlay('', `
+      <div style="display:flex;gap:6px;">
+        <button class="btn ${inBk?'ok':'soft'}" id="rd-bk">${inBk?'已加备菜栏':'+ 备菜栏'}</button>
+        <button class="btn primary" id="rd-edit">编辑</button>
+      </div>
+    `, `
+      ${imgUrl ? `<img class="det-hero-img" src="${imgUrl}" alt="">` : ''}
+      <h1 class="det-title">${escHtml(r.name)}</h1>
+      ${fNames.length ? `<div class="r-card-tags" style="margin-bottom:14px;">${fNames.map(n=>`<span class="r-tag">${escHtml(n)}</span>`).join('')}</div>` : ''}
+
+      <h3 class="det-sec-h">用料</h3>
+      ${(r.ingredients||[]).length ? `
+        <div>
+          ${r.ingredients.map(i => `
+            <div class="det-ing-row">
+              <span>${escHtml(i.name)}</span>
+              <span class="sub-txt">${escHtml(i.qty||'适量')}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<div class="sub-txt">暂无具体用料记录</div>'}
+
+      ${r.mustHave?.trim() ? `
+        <div class="det-must-box">
+          <div style="font-weight:700;color:var(--danger);margin-bottom:3px;">重要 / 少了不行</div>
+          <div>${escHtml(r.mustHave)}</div>
+        </div>
+      ` : ''}
+
+      <h3 class="det-sec-h">具体步骤</h3>
+      <div class="det-steps">${linkifySteps(r.steps || '暂无步骤记录')}</div>
+
+      <h3 class="det-sec-h" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>个人备注</span>
+        <button class="btn soft" id="rd-edit-note" style="height:26px;font-size:12px;">写备注</button>
+      </h3>
+      <div class="det-note-box">${r.note?.trim() ? escHtml(r.note) : '暂无心得备注，做完一次后可点右上角记录体验。'}</div>
+
+      <div style="margin-top:24px;text-align:right;">
+        <button class="btn danger" id="rd-del">删除这道菜</button>
+      </div>
+    `, body => {
+      body.querySelectorAll('.time-link').forEach(el => el.onclick = () => startTimer(`${r.name}·${el.dataset.tlbl}`, Number(el.dataset.tsec)));
+      document.getElementById('rd-bk').onclick = () => { toggleAddToActiveBasket(r.id); openRecipeDetail(r.id); };
+      document.getElementById('rd-edit').onclick = () => openRecipeEditor(r.id);
+      document.getElementById('rd-edit-note').onclick = () => openModal({
+        title:'个人备注 / 心得', bodyHtml:`<textarea class="fta" id="m-rn" placeholder="记录这次味道怎么样、下次怎么调整">${escHtml(r.note||'')}</textarea>`,
+        onMount:()=>document.getElementById('m-rn').focus(),
+        onOk:()=>{ r.note = document.getElementById('m-rn').value.trim(); saveState(); openRecipeDetail(r.id); }
+      });
+      document.getElementById('rd-del').onclick = () => openModal({
+        title:`确认删除「${r.name}」？`, bodyHtml:`<div class="sub-txt">删除后不可恢复。</div>`,
+        onOk:()=>{
+          state.recipes = state.recipes.filter(x=>x.id!==r.id);
+          state.baskets.forEach(b=>{ b.items=b.items.filter(i=>i.recipeId!==r.id); });
+          saveState(); closeOverlay(); render();
+        }
+      });
+    });
+  }
+
+  /* ==================== 添加 / 编辑菜谱（支持当场新建文件夹并自动选中） ==================== */
+  async function openRecipeEditor(id, presetFolderIds=[]) {
+    const r = id ? JSON.parse(JSON.stringify(state.recipes.find(x=>x.id===id))) : {
+      id: null, name: '', imgId: '', folderIds: [...presetFolderIds],
+      ingredients: [{ name:'', qty:'' }], mustHave: '', steps: '', note: ''
+    };
+    let curImgId = r.imgId || '';
+    const prevUrl = curImgId ? await getImgUrl(curImgId) : '';
+
+    openOverlay(id ? '编辑菜谱' : '新建菜谱', `<button class="btn primary" id="re-save">保存</button>`, `
+      <div class="fg">
+        <label class="fl">菜品图片（可选，自动轻量化压缩）</label>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <input type="file" accept="image/*" id="re-imgf">
+          ${curImgId ? `<button class="btn danger" id="re-imgr">移除</button>` : ''}
+        </div>
+        <div id="re-imgp" style="margin-top:8px;">${prevUrl ? `<img src="${prevUrl}" style="height:84px;border-radius:10px;">` : ''}</div>
+      </div>
+
+      <div class="fg">
+        <label class="fl">菜名</label>
+        <input class="fi" id="re-name" value="${escHtml(r.name)}" placeholder="输入菜名">
+      </div>
+
+      <div class="fg">
+        <label class="fl">归属文件夹 / 标签（可多选，也可下方直接新建）</label>
+        <div class="tag-pool" id="re-fpool"></div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <input class="fi" id="re-nf-name" placeholder="输入新文件夹名直接建" style="flex:1.2;">
+          <select class="fs" id="re-nf-parent" style="flex:1;"></select>
+          <button class="btn soft" id="re-nf-btn">新建并选中</button>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label class="fl">用料（材料名称与用量）</label>
+        <div id="re-ings"></div>
+        <button class="btn soft" id="re-add-ing" style="margin-top:6px;">+ 加一行用料</button>
+      </div>
+
+      <div class="fg">
+        <label class="fl" style="color:var(--danger);">重点 / 少了不行（紧跟在用料下方提醒）</label>
+        <textarea class="fta" id="re-must" style="min-height:70px;" placeholder="例如：这道菜必须多放生抽才香；没有芝士可以用沙拉酱替代">${escHtml(r.mustHave||'')}</textarea>
+      </div>
+
+      <div class="fg">
+        <label class="fl">具体步骤（写了如“15分钟”时，查看菜谱可点文字开启倒计时）</label>
+        <textarea class="fta" id="re-steps" style="min-height:130px;" placeholder="一步一步写下做法…">${escHtml(r.steps||'')}</textarea>
+      </div>
+
+      <div class="fg">
+        <label class="fl">个人备注（可选）</label>
+        <textarea class="fta" id="re-note" style="min-height:76px;" placeholder="记录个人心得或下次微调方向">${escHtml(r.note||'')}</textarea>
+      </div>
+    `, () => {
+      const renderFolders = () => {
+        const pool = document.getElementById('re-fpool');
+        pool.innerHTML = state.folders.length ? state.folders.map(f => {
+          const act = (r.folderIds||[]).includes(f.id);
+          return `<button class="tag-pill ${act?'active':''}" data-rfid="${f.id}">${escHtml(getFolderPathName(f.id))}</button>`;
+        }).join('') : '<span class="sub-txt">暂无文件夹，可在下面直接输入名称新建</span>';
+
+        pool.querySelectorAll('[data-rfid]').forEach(b => b.onclick = () => {
+          const fid = b.dataset.rfid;
+          if (r.folderIds.includes(fid)) r.folderIds = r.folderIds.filter(x=>x!==fid);
+          else r.folderIds.push(fid);
+          renderFolders();
+        });
+
+        document.getElementById('re-nf-parent').innerHTML = `<option value="">顶层目录</option>` +
+          state.folders.map(f=>`<option value="${f.id}">${escHtml(getFolderPathName(f.id))}</option>`).join('');
+      };
+      renderFolders();
+
+      document.getElementById('re-nf-btn').onclick = () => {
+        const nm = document.getElementById('re-nf-name').value.trim(); if (!nm) return toast('请填文件夹名称');
+        const pid = document.getElementById('re-nf-parent').value || null;
+        const nf = { id: uid(), name: nm, parentId: pid };
+        state.folders.push(nf); saveState();
+        r.folderIds.push(nf.id);
+        document.getElementById('re-nf-name').value = '';
+        renderFolders();
+      };
+
+      const renderIngs = () => {
+        document.getElementById('re-ings').innerHTML = r.ingredients.map((ing, idx) => `
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <input class="fi" data-in="${idx}" value="${escHtml(ing.name)}" placeholder="材料/调料名" style="flex:1.3;">
+            <input class="fi" data-iq="${idx}" value="${escHtml(ing.qty)}" placeholder="用量" style="flex:0.8;">
+            <button class="btn danger" data-id="${idx}" style="height:40px;">删</button>
+          </div>
+        `).join('');
+        document.querySelectorAll('[data-in]').forEach(i=>i.oninput=e=>r.ingredients[e.target.dataset.in].name=e.target.value);
+        document.querySelectorAll('[data-iq]').forEach(i=>i.oninput=e=>r.ingredients[e.target.dataset.iq].qty=e.target.value);
+        document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ r.ingredients.splice(Number(b.dataset.id),1); renderIngs(); });
+      };
+      renderIngs();
+      document.getElementById('re-add-ing').onclick = () => { r.ingredients.push({name:'',qty:''}); renderIngs(); };
+
+      document.getElementById('re-imgf').onchange = async e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const { id: newId, kb } = await compressAndSaveImage(f);
+        curImgId = newId;
+        const u = await getImgUrl(newId);
+        document.getElementById('re-imgp').innerHTML = `<img src="${u}" style="height:84px;border-radius:10px;"><div class="sub-txt">已压缩至 ${kb} KB</div>`;
+      };
+      const rmBtn = document.getElementById('re-imgr');
+      if (rmBtn) rmBtn.onclick = () => { curImgId=''; document.getElementById('re-imgp').innerHTML=''; };
+
+      document.getElementById('re-save').onclick = () => {
+        const name = document.getElementById('re-name').value.trim(); if (!name) return toast('请填菜名');
+        r.name = name;
+        r.imgId = curImgId;
+        r.ingredients = r.ingredients.filter(x => x.name.trim());
+        r.mustHave = document.getElementById('re-must').value.trim();
+        r.steps = document.getElementById('re-steps').value.trim();
+        r.note = document.getElementById('re-note').value.trim();
+        if (r.id) { const idx = state.recipes.findIndex(x=>x.id===r.id); if (idx>=0) state.recipes[idx] = r; }
+        else { r.id = uid(); state.recipes.unshift(r); }
+        saveState(); closeOverlay(); render(); toast('已保存');
+      };
+    });
+  }
+
+  /* ==================== AI 拆谱导入 ==================== */
+  function openAIImporter() {
+    const fNames = state.folders.map(f=>f.name).join('、');
+    const promptTpl = [
+      '请把下面这段做法整理成严格标准的 JSON（只输出 JSON，不要多余解释）：',
+      '{',
+      '  "name": "菜名",',
+      '  "folderNames": ["' + (fNames ? '从已有中选择或新建: ' + fNames : '归类文件夹名') + '"],',
+      '  "ingredients": [ { "name": "材料", "qty": "用量" } ],',
+      '  "mustHave": "少了什么调料/原料不行、或者必须注意的火候提醒",',
+      '  "steps": "具体步骤（时间写成 15分钟 等格式）",',
+      '  "note": "可选个人备注"',
+      '}',
+      '',
+      '原始做法文字：'
+    ].join('\n');
+
+    openOverlay('AI 拆谱导入', '', `
+      <div class="panel">
+        <label class="fl">第一步：贴入菜谱原文或口述</label>
+        <textarea class="fta" id="ai-src" placeholder="粘贴菜谱文字…"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button class="btn" id="ai-cp">复制提示词去外部 AI</button>
+          <button class="btn primary" id="ai-run">用已配 API 解析</button>
+        </div>
+      </div>
+      <div class="panel">
+        <label class="fl">第二步：粘贴 AI 返回的 JSON 并存入</label>
+        <textarea class="fta" id="ai-res" placeholder="把 JSON 粘贴到这里…"></textarea>
+        <button class="btn primary" id="ai-imp" style="margin-top:8px;">解析存入菜谱库</button>
+      </div>
+    `, () => {
+      document.getElementById('ai-cp').onclick = () => navigator.clipboard?.writeText(promptTpl + '\n' + document.getElementById('ai-src').value.trim()).then(()=>toast('已复制提示词'));
+      document.getElementById('ai-run').onclick = async () => {
+        if (!state.settings.apiKey) return toast('请先在设置里配置 API Key，或直接用“复制提示词”');
+        const btn = document.getElementById('ai-run'); btn.textContent='解析中…'; btn.disabled=true;
+        try {
+          const res = await fetch(state.settings.apiUrl, {
+            method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.settings.apiKey},
+            body: JSON.stringify({ model:state.settings.apiModel, messages:[{role:'user',content:promptTpl+'\n'+document.getElementById('ai-src').value}], temperature:0.3 })
+          });
+          const data = await res.json();
+          document.getElementById('ai-res').value = data.choices?.[0]?.message?.content || '';
+        } catch(e) { toast('失败：'+e.message); } finally { btn.textContent='用已配 API 解析'; btn.disabled=false; }
+      };
+      document.getElementById('ai-imp').onclick = () => {
+        const raw = document.getElementById('ai-res').value;
+        const bt = String.fromCharCode(96).repeat(3);
+        const re = new RegExp(bt + '(?:json)?\\s*([\\s\\S]*?)' + bt, 'i');
+        const m = raw.match(re) || raw.match(/(\{[\s\S]*\})/);
+        if (!m) return toast('未识别到 JSON');
+        try {
+          const d = JSON.parse(m[1]), fIds = [];
+          (d.folderNames || []).forEach(fn => {
+            const nm = String(fn).trim(); if (!nm) return;
+            let f = state.folders.find(x=>x.name===nm);
+            if (!f) { f = { id:uid(), name:nm, parentId:null }; state.folders.push(f); }
+            fIds.push(f.id);
+          });
+          state.recipes.unshift({
+            id:uid(), name:d.name||'未命名菜谱', imgId:'', folderIds:fIds,
+            ingredients:d.ingredients||[], mustHave:d.mustHave||'', steps:d.steps||'', note:d.note||''
+          });
+          saveState(); closeOverlay(); render(); toast('已存入菜谱库');
+        } catch { toast('JSON 解析错误'); }
+      };
+    });
+  }
+
+  /* ==================== 全屏覆盖页控制 ==================== */
+  function openOverlay(title, actHtml, bodyHtml, onMount) {
+    document.getElementById('ov-title').textContent = title;
+    document.getElementById('ov-act').innerHTML = actHtml || '';
+    document.getElementById('ov-body').innerHTML = bodyHtml;
+    document.getElementById('overlay').classList.add('open');
+    if (onMount) onMount(document.getElementById('ov-body'));
+  }
+  function closeOverlay() { document.getElementById('overlay').classList.remove('open'); }
+  document.getElementById('ov-close').onclick = closeOverlay;
+
+  async function init() {
+    render();
+    await openIDB();
+    if (db) render();
+  }
+  init();
+})();
+</script>
+</body>
+</html>

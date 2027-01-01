@@ -1,0 +1,3129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>个人手账</title>
+<style>
+  :root {
+    --desk: #F2F3F5;
+    --paper: #FFFFFF;
+    --surface: #F6F7F9;
+    --glass: rgba(255, 255, 255, 0.85);
+    --ink: #1C1D21;
+    --ink-2: #5A5E6A;
+    --ink-3: #9AA0AE;
+    --line: rgba(28, 29, 33, 0.08);
+    --line-2: rgba(28, 29, 33, 0.14);
+
+    --accent: #3A5AFE;
+    --accent-ink: #253EC2;
+    --accent-soft: rgba(58, 90, 254, 0.09);
+    --accent-tint: rgba(58, 90, 254, 0.16);
+
+    --danger: #DC3E42;
+    --danger-soft: rgba(220, 62, 66, 0.09);
+    --ok: #1F9D68;
+    --ok-soft: rgba(31, 157, 104, 0.10);
+    --warn: #D97706;
+    --warn-soft: rgba(217, 119, 6, 0.10);
+    --rose: #D95375;
+    --rose-soft: rgba(217, 83, 117, 0.12);
+
+    --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --base-size: 16px;
+    --line-step: 29px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --radius: 14px;
+  }
+
+  /* 5 套层级协调色盘 */
+  [data-theme="indigo"]     { --accent:#3A5AFE; --accent-ink:#253EC2; --accent-soft:rgba(58,90,254,0.09); --accent-tint:rgba(58,90,254,0.16); }
+  [data-theme="amber"]      { --accent:#C86D1F; --accent-ink:#964D10; --accent-soft:rgba(200,109,31,0.10); --accent-tint:rgba(200,109,31,0.18); }
+  [data-theme="sage"]       { --accent:#2D7A5F; --accent-ink:#1D5944; --accent-soft:rgba(45,122,95,0.09); --accent-tint:rgba(45,122,95,0.17); }
+  [data-theme="terracotta"] { --accent:#B84C56; --accent-ink:#8E333C; --accent-soft:rgba(184,76,86,0.09); --accent-tint:rgba(184,76,86,0.17); }
+  [data-theme="graphite"]   { --accent:#2B2D33; --accent-ink:#111215; --accent-soft:rgba(43,45,51,0.08); --accent-tint:rgba(43,45,51,0.14); }
+
+  /* 4 种纸张底色 */
+  .paper-white { --paper: #FFFFFF; --glass: rgba(255,255,255,0.88); }
+  .paper-mist  { --paper: #F9FAFC; --glass: rgba(249,250,252,0.88); }
+  .paper-ivory { --paper: #FCFBF7; --glass: rgba(252,251,247,0.88); }
+  .paper-sky   { --paper: #F5F8FC; --glass: rgba(245,248,252,0.88); }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--desk); color: var(--ink);
+    font-family: var(--font-main); font-size: var(--base-size);
+    line-height: 1.65; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select { font-family: inherit; color: inherit; outline: none; }
+  button { cursor: pointer; border: none; background: none; padding: 0; }
+  svg { display: block; flex-shrink: 0; }
+
+  #app {
+    position: relative; width: 100%; height: 100%;
+    max-width: 880px; margin: 0 auto;
+    background: var(--paper);
+    display: flex; flex-direction: column;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+  }
+
+  /* 顶部毛玻璃导航栏 */
+  #topbar {
+    flex-shrink: 0;
+    padding: calc(8px + var(--safe-top)) 14px 8px;
+    background: var(--glass);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 25;
+  }
+  .tb-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tb-group { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ink-2); transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:hover, .icon-btn:active { background: var(--accent-soft); color: var(--accent); }
+  .pill-nav-btn {
+    height: 30px; padding: 0 11px; border-radius: 15px;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 13px; font-weight: 500;
+    background: var(--surface); color: var(--ink);
+    transition: all 0.15s;
+  }
+  .pill-nav-btn.active { background: var(--accent); color: #fff; }
+
+  .seg-ctrl { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--surface); }
+  .seg-btn { padding: 4px 11px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); transition: all 0.15s; }
+  .seg-btn.active { background: var(--paper); color: var(--accent); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+
+  .tb-row-2 { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink-2); }
+  .date-stepper { display: flex; align-items: center; gap: 6px; }
+  .step-btn { padding: 3px 9px; border-radius: 8px; font-size: 12.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 2px; }
+  .step-btn:active { background: var(--accent-soft); color: var(--accent); }
+  .step-current { font-weight: 600; color: var(--ink); font-size: 14px; padding: 0 4px; }
+  .today-chip { font-size: 11.5px; padding: 2px 9px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+
+  /* 主舞台 */
+  #stage {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    background-color: var(--paper);
+    position: relative;
+  }
+  .pattern-blank { background-image: none; }
+  .pattern-lined {
+    background-image: linear-gradient(to bottom, transparent calc(var(--line-step) - 1px), rgba(28, 29, 33, 0.055) calc(var(--line-step) - 1px));
+    background-size: 100% var(--line-step); background-attachment: local;
+  }
+  .pattern-dots {
+    background-image: radial-gradient(rgba(28, 29, 33, 0.16) 1.1px, transparent 1.1px);
+    background-size: 22px 22px; background-attachment: local;
+  }
+  .pattern-grid {
+    background-image:
+      linear-gradient(to right, rgba(28, 29, 33, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(28, 29, 33, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px; background-attachment: local;
+  }
+
+  /* 日页 */
+  .day-canvas { min-height: 100%; padding: 18px 20px 130px; display: flex; flex-direction: column; }
+  @media (min-width: 640px) { .day-canvas { padding: 24px 48px 130px; } }
+
+  .day-header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .day-date-block { display: flex; align-items: baseline; gap: 10px; }
+  .day-big-num { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+  .day-meta-sub { font-size: 13px; color: var(--ink-2); }
+  .weather-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px;
+    background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+  }
+  .weather-pill:active { background: var(--accent-soft); color: var(--accent); }
+
+  /* 雷达提示条 */
+  .radar-strip {
+    margin-bottom: 16px; padding: 10px 12px; border-radius: 12px;
+    background: var(--surface); border-left: 3px solid var(--accent);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .radar-strip.has-urgent { border-left-color: var(--danger); background: var(--danger-soft); }
+  .radar-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; line-height: 1.45; }
+  .radar-badge {
+    flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent-ink); margin-top: 2px;
+  }
+  .radar-badge.urgent { background: var(--danger); color: #fff; }
+  .radar-chk {
+    width: 18px; height: 18px; border-radius: 6px; margin-top: 1px;
+    border: 1.5px solid var(--ink-3); flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; background: var(--paper);
+  }
+
+  /* 今日结构化记录 */
+  .day-structured { margin-bottom: 18px; display: flex; flex-direction: column; gap: 2px; }
+  .ds-section-label {
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em;
+    color: var(--accent-ink); margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ds-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+  .ds-item:hover, .ds-item:active { background: var(--surface); }
+  .ds-dot { width: 8px; height: 8px; border-radius: 4px; margin-top: 8px; flex-shrink: 0; background: var(--accent); }
+  .ds-dot.health { background: var(--ok); }
+  .ds-dot.period { background: var(--rose); }
+  .ds-dot.gift   { background: var(--warn); }
+  .ds-dot.bill   { background: #6E56CF; }
+  .ds-dot.diet   { background: #E57C23; }
+  .ds-dot.cons   { background: #0EA5E9; }
+  .ds-main { flex: 1; min-width: 0; }
+  .ds-title { font-size: 14.5px; font-weight: 500; color: var(--ink); }
+  .ds-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+  .ds-tag { font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); flex-shrink: 0; font-weight: 500; }
+  .ds-del { color: var(--ink-3); padding: 2px 6px; border-radius: 6px; font-size: 14px; }
+
+  .raw-toggle-bar {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px;
+    background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+    margin-bottom: 10px; align-self: flex-start;
+  }
+  .raw-wrap.collapsed { display: none; }
+
+  /* 编辑器 */
+  #note-editor {
+    width: 100%; min-height: 44vh; outline: none;
+    font-size: var(--base-size); line-height: var(--line-step); word-break: break-word; color: var(--ink);
+  }
+  #note-editor:empty::before { content: attr(data-placeholder); color: var(--ink-3); pointer-events: none; }
+  #note-editor h1 { font-size: 1.48em; font-weight: 700; margin: 12px 0 6px; line-height: 1.32; }
+  #note-editor h2 { font-size: 1.2em; font-weight: 600; margin: 10px 0 4px; line-height: 1.4; color: var(--accent-ink); }
+  #note-editor p, #note-editor div { margin: 0 0 4px; }
+  #note-editor blockquote {
+    margin: 8px 0; padding: 8px 14px; border-radius: 0 10px 10px 0;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft); color: var(--ink-2);
+  }
+  #note-editor hr { border: none; border-top: 1px solid var(--line-2); margin: 16px 0; }
+  .gn-todo-row { display: flex; align-items: flex-start; gap: 9px; margin: 5px 0; min-height: var(--line-step); }
+  .gn-check {
+    flex-shrink: 0; width: 19px; height: 19px; margin-top: 5px;
+    border: 1.6px solid var(--ink-3); border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none; background: var(--paper);
+  }
+  .gn-todo-row[data-done="1"] .gn-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .gn-todo-row[data-done="1"] .gn-todo-text { text-decoration: line-through; color: var(--ink-3); }
+  .gn-todo-text { flex: 1; min-width: 24px; outline: none; }
+  .gn-pin-btn {
+    font-size: 11px; color: var(--ink-3); padding: 2px 7px; border-radius: 6px;
+    background: var(--surface); margin-top: 3px; flex-shrink: 0;
+  }
+  .gn-img-wrap { position: relative; margin: 10px 0; display: inline-block; max-width: 100%; }
+  .gn-img-wrap img { display: block; max-width: 100%; max-height: 340px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  .gn-img-del {
+    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 13px;
+    background: rgba(28,29,33,0.68); color: #fff; display: flex; align-items: center; justify-content: center;
+  }
+
+  .day-trip-strip {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+    background: var(--surface); display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  }
+
+  /* 悬浮格式胶囊栏 */
+  #float-dock {
+    position: absolute; left: 50%; bottom: calc(12px + var(--safe-bottom)); transform: translateX(-50%);
+    width: calc(100% - 24px); max-width: 520px; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+  }
+  .dock-sub {
+    pointer-events: auto; width: 100%; background: var(--glass);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.10);
+    display: none; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  }
+  .dock-sub.open { display: flex; }
+  .dock-pill {
+    pointer-events: auto; width: 100%; height: 50px; background: var(--glass);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--line); border-radius: 25px; padding: 0 10px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.09);
+    display: flex; align-items: center; justify-content: space-around;
+  }
+  .dock-btn { width: 40px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2); }
+  .dock-btn:active, .dock-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .dock-btn.primary-fab { width: 36px; height: 36px; border-radius: 18px; background: var(--accent); color: #fff; }
+  .fmt-ico-btn {
+    height: 32px; padding: 0 10px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    color: var(--ink-2); background: var(--surface); display: inline-flex; align-items: center; justify-content: center;
+  }
+  .swatch { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid rgba(0,0,0,0.12); display: inline-flex; }
+  .hilite-swatch { width: 26px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.1); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* 子页通用排版 */
+  .page-pad { padding: 16px 18px 96px; }
+  @media (min-width: 640px) { .page-pad { padding: 22px 40px 96px; } }
+
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
+  .sec-head:first-child { margin-top: 0; }
+  .sec-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .sec-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+
+  .btn {
+    height: 32px; padding: 0 13px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:active { opacity: 0.78; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.soft { background: var(--accent-soft); color: var(--accent-ink); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); }
+  .btn.ok { background: var(--ok-soft); color: var(--ok); }
+
+  .card { background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .list-row { padding: 11px 4px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .list-row:last-child { border-bottom: none; }
+  .lr-main { flex: 1; min-width: 0; }
+  .lr-title { font-size: 14.5px; font-weight: 500; word-break: break-word; }
+  .lr-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; word-break: break-word; }
+
+  .arch-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+  .arch-tabs::-webkit-scrollbar { display: none; }
+  .arch-tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; font-size: 13.5px; font-weight: 500; background: var(--surface); color: var(--ink-2); }
+  .arch-tab.active { background: var(--accent); color: #fff; }
+
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .sym-chip { padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 500; background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+  .sym-chip.active { background: var(--accent); color: #fff; }
+  .sym-chip .cnt { font-size: 11px; opacity: 0.72; }
+
+  .dist-bar-wrap { display: flex; flex-direction: column; gap: 7px; margin: 10px 0; }
+  .dist-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+  .dist-lbl { width: 42px; color: var(--ink-2); flex-shrink: 0; }
+  .dist-track { flex: 1; height: 8px; border-radius: 4px; background: rgba(0,0,0,0.06); overflow: hidden; }
+  .dist-fill { height: 100%; border-radius: 4px; background: var(--accent); }
+  .dist-pct { width: 40px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  /* 月历 */
+  .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; color: var(--ink-3); padding: 6px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-cell { min-height: 62px; padding: 6px; border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+  .cal-cell.other { opacity: 0.35; }
+  .cal-cell.today { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .cal-cell.period-day { box-shadow: inset 0 -3px 0 var(--rose); }
+  .cal-day-num { font-size: 13px; font-weight: 600; }
+  .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
+  .c-dot { width: 6px; height: 6px; border-radius: 3px; }
+
+  /* 年鉴 */
+  .year-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  @media (min-width: 600px) { .year-months { grid-template-columns: repeat(4, 1fr); } }
+  .ym-box { padding: 10px; border-radius: 12px; background: var(--surface); cursor: pointer; }
+  .ym-name { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .ym-pixels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.5px; }
+  .ym-px { aspect-ratio: 1; border-radius: 2px; background: rgba(28,29,33,0.07); }
+  .ym-px.lvl1 { background: var(--accent-soft); }
+  .ym-px.lvl2 { background: var(--accent); }
+  .ym-px.sym  { background: var(--warn); }
+  .ym-px.per  { background: var(--rose); }
+
+  /* 表单控件 */
+  .fg { margin-bottom: 14px; }
+  .fl { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
+  .fi, .fs, .fta {
+    width: 100%; padding: 11px 13px; font-size: 14.5px;
+    background: var(--surface); border: 1px solid transparent; border-radius: 11px;
+  }
+  .fi:focus, .fs:focus, .fta:focus { background: var(--paper); border-color: var(--accent); }
+  .fta { min-height: 110px; line-height: 1.6; resize: vertical; }
+
+  /* 全屏覆盖页 */
+  #overlay { position: fixed; inset: 0; z-index: 60; display: none; background: var(--desk); }
+  #overlay.open { display: flex; flex-direction: column; }
+  .ov-shell { width: 100%; height: 100%; max-width: 880px; margin: 0 auto; background: var(--paper); display: flex; flex-direction: column; box-shadow: 0 0 40px rgba(0,0,0,0.08); }
+  .ov-head { padding: calc(10px + var(--safe-top)) 16px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .ov-title { font-size: 15.5px; font-weight: 600; }
+  .ov-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 20px calc(48px + var(--safe-bottom)); }
+  @media (min-width: 640px) { .ov-body { padding: 22px 40px 56px; } }
+
+  /* 自定义柔和弹窗 */
+  #modal-mask {
+    position: fixed; inset: 0; z-index: 80; display: none;
+    background: rgba(15,16,20,0.36); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  #modal-mask.open { display: flex; }
+  @media (min-width: 520px) { #modal-mask { align-items: center; } }
+  .modal-card { width: 100%; max-width: 440px; background: var(--paper); border-radius: 20px; padding: 20px; box-shadow: 0 18px 48px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  .poster-wrap { background: var(--surface); padding: 16px; border-radius: 14px; display: flex; justify-content: center; margin-bottom: 16px; }
+  .poster-wrap img { max-width: 100%; max-height: 50vh; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,0.12); }
+  .chart-cv { width: 100%; height: 210px; display: block; margin: 6px 0 10px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%);
+    background: rgba(28,29,33,0.9); color: #fff; padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; z-index: 100; display: none; max-width: 84vw; text-align: center;
+  }
+</style>
+</head>
+<body data-theme="indigo">
+<div id="app" class="paper-white">
+  <header id="topbar">
+    <div class="tb-row-1">
+      <div class="tb-group">
+        <button class="icon-btn" id="btn-settings" title="外观、多字体库与备份"></button>
+        <button class="pill-nav-btn" id="btn-archive"></button>
+      </div>
+      <div class="seg-ctrl" id="seg-scale">
+        <button class="seg-btn" data-v="day">日</button>
+        <button class="seg-btn" data-v="week">周</button>
+        <button class="seg-btn" data-v="month">月</button>
+        <button class="seg-btn" data-v="year">年</button>
+      </div>
+      <div class="tb-group">
+        <button class="icon-btn" id="btn-ai-top" title="AI 整理中心"></button>
+        <button class="icon-btn" id="btn-poster-top" title="导出便签长图"></button>
+      </div>
+    </div>
+    <div class="tb-row-2" id="tb-stepper-row"></div>
+  </header>
+
+  <main id="stage"></main>
+
+  <div id="float-dock">
+    <div class="dock-sub" id="dock-sub-aa">
+      <button class="fmt-ico-btn" data-cmd="h1">H1</button>
+      <button class="fmt-ico-btn" data-cmd="h2">H2</button>
+      <button class="fmt-ico-btn" data-cmd="p">正文</button>
+      <button class="fmt-ico-btn" data-cmd="quote" id="ico-quote-btn"></button>
+      <button class="fmt-ico-btn" data-cmd="bold"><b>B</b></button>
+      <button class="fmt-ico-btn" data-cmd="underline"><u>U</u></button>
+      <button class="swatch" style="background:#1C1D21;" data-ink="#1C1D21"></button>
+      <button class="swatch" style="background:#DC3E42;" data-ink="#DC3E42"></button>
+      <button class="swatch" style="background:#3A5AFE;" data-ink="#3A5AFE"></button>
+      <button class="swatch" style="background:#1F9D68;" data-ink="#1F9D68"></button>
+      <button class="hilite-swatch" style="background:#FFF0A6;" data-hilite="#FFF0A6">A</button>
+      <button class="hilite-swatch" style="background:#FFD6E0;" data-hilite="#FFD6E0">A</button>
+      <button class="hilite-swatch" style="background:#FFFFFF;" data-hilite="transparent">清</button>
+    </div>
+    <div class="dock-sub" id="dock-sub-paper">
+      <button class="swatch" style="background:#FFFFFF;" data-paper="white"></button>
+      <button class="swatch" style="background:#F9FAFC;" data-paper="mist"></button>
+      <button class="swatch" style="background:#FCFBF7;" data-paper="ivory"></button>
+      <button class="swatch" style="background:#F5F8FC;" data-paper="sky"></button>
+      <button class="fmt-ico-btn" data-pat="blank">空白</button>
+      <button class="fmt-ico-btn" data-pat="lined">横线</button>
+      <button class="fmt-ico-btn" data-pat="dots">点阵</button>
+      <button class="fmt-ico-btn" data-pat="grid">方格</button>
+    </div>
+    <div class="dock-pill">
+      <button class="dock-btn" id="dk-aa" title="格式">Aa</button>
+      <button class="dock-btn" id="dk-todo" title="待办方格"></button>
+      <button class="dock-btn" id="dk-hr" title="分割线"></button>
+      <button class="dock-btn" id="dk-img" title="插图"></button>
+      <button class="dock-btn" id="dk-paper" title="纸纹"></button>
+      <button class="dock-btn" id="dk-ai" title="整理本页"></button>
+      <button class="dock-btn primary-fab" id="dk-add" title="快捷记档案"></button>
+    </div>
+  </div>
+
+  <input type="file" id="f-img" accept="image/*" multiple style="display:none">
+  <input type="file" id="f-font" accept=".ttf,.otf,.woff,.woff2" style="display:none">
+  <input type="file" id="f-backup" accept=".json" style="display:none">
+</div>
+
+<div id="overlay">
+  <div class="ov-shell">
+    <div class="ov-head">
+      <button class="btn" id="ov-close">返回</button>
+      <div class="ov-title" id="ov-title"></div>
+      <div id="ov-act"></div>
+    </div>
+    <div class="ov-body" id="ov-body"></div>
+  </div>
+</div>
+
+<div id="modal-mask"><div class="modal-card" id="modal-card"></div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const ICONS = {
+    sliders: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--paper)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--paper)"/></svg>`,
+    layers: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>`,
+    sparkle: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>`,
+    share: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`,
+    checkBox: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><polyline points="8.5 12.2 11 14.8 16 9.5"/></svg>`,
+    minus: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12"/></svg>`,
+    image: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15.5l-4.5-4.5L7 20"/></svg>`,
+    grid: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><line x1="3.5" y1="12" x2="20.5" y2="12"/><line x1="12" y1="3.5" x2="12" y2="20.5"/></svg>`,
+    plus: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    quote: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="5" y2="19"/><line x1="10" y1="8" x2="20" y2="8"/><line x1="10" y1="13" x2="18" y2="13"/></svg>`,
+    chevL: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+    chevR: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+    sun: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.9" y1="4.9" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.1" y2="19.1"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.9" y1="19.1" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.1" y2="4.9"/></svg>`,
+    luggage: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="14" rx="2.5"/><path d="M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg>`,
+    x: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
+    check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 10 17 19 7"/></svg>`
+  };
+
+  /* ==================== 工具 ==================== */
+  const pad = n => String(n).padStart(2, '0');
+  function todayStr() { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+  function addDays(ds, delta) {
+    const [y,m,d] = ds.split('-').map(Number);
+    const dt = new Date(y, m-1, d+delta);
+    return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+  }
+  function getWeekdayCN(ds) { const [y,m,d]=ds.split('-').map(Number); return ['周日','周一','周二','周三','周四','周五','周六'][new Date(y,m-1,d).getDay()]; }
+  function isWeekend(ds) { const [y,m,d]=ds.split('-').map(Number); const w=new Date(y,m-1,d).getDay(); return w===0||w===6; }
+  function getWeekRange(ds) {
+    const [y,m,d] = ds.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    const day = dt.getDay() || 7;
+    const mon = new Date(y, m-1, d - (day-1));
+    return Array.from({length:7}, (_,i) => {
+      const c = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+i);
+      return `${c.getFullYear()}-${pad(c.getMonth()+1)}-${pad(c.getDate())}`;
+    });
+  }
+  function getSeasonCN(m) { return (m>=3&&m<=5)?'春':((m>=6&&m<=8)?'夏':((m>=9&&m<=11)?'秋':'冬')); }
+  function escHtml(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function splitClothingItems(str) {
+    return String(str || '').split(/[,，、+＋/|\n]+/).map(s => s.trim()).filter(Boolean);
+  }
+  let toastT = null;
+  function toast(msg) {
+    const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2500);
+  }
+  function openModal({ title, bodyHtml, okText='确定', cancelText='取消', onMount, onOk }) {
+    const mask = document.getElementById('modal-mask'), card = document.getElementById('modal-card');
+    card.innerHTML = `<h3 class="modal-title">${escHtml(title)}</h3><div>${bodyHtml}</div>
+      <div class="modal-foot">${cancelText?`<button class="btn" id="md-cancel">${escHtml(cancelText)}</button>`:''}<button class="btn primary" id="md-ok">${escHtml(okText)}</button></div>`;
+    mask.classList.add('open');
+    if (onMount) onMount(card);
+    if (cancelText) document.getElementById('md-cancel').onclick = () => mask.classList.remove('open');
+    document.getElementById('md-ok').onclick = () => { if (!onOk || onOk(card) !== false) mask.classList.remove('open'); };
+  }
+
+  /* ==================== IndexedDB ==================== */
+  const DB_NAME = 'MinimalNoteJournalDB_v2';
+  let db = null;
+  const imgUrlCache = new Map();
+  function openIDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains('images')) d.createObjectStore('images', { keyPath:'id' });
+        if (!d.objectStoreNames.contains('fonts')) d.createObjectStore('fonts', { keyPath:'id' });
+      };
+      req.onsuccess = e => { db = e.target.result; res(db); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+  function idbPut(s, o) { return new Promise((r,j)=>{ const tx=db.transaction(s,'readwrite'); tx.objectStore(s).put(o); tx.oncomplete=()=>r(); tx.onerror=()=>j(tx.error); }); }
+  function idbGet(s, id) { return new Promise((r,j)=>{ const tx=db.transaction(s,'readonly'); const q=tx.objectStore(s).get(id); q.onsuccess=()=>r(q.result); q.onerror=()=>j(q.error); }); }
+  function idbGetAll(s) { return new Promise((r,j)=>{ const tx=db.transaction(s,'readonly'); const q=tx.objectStore(s).getAll(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>j(q.error); }); }
+  function idbDelete(s, id) { return new Promise((r,j)=>{ const tx=db.transaction(s,'readwrite'); tx.objectStore(s).delete(id); tx.oncomplete=()=>r(); tx.onerror=()=>j(tx.error); }); }
+  async function saveImageBlob(blob) {
+    const id = 'img_' + uid();
+    await idbPut('images', { id, blob, createdAt: Date.now() });
+    const url = URL.createObjectURL(blob); imgUrlCache.set(id, url); return id;
+  }
+  async function getImageUrl(id) {
+    if (!id) return '';
+    if (imgUrlCache.has(id)) return imgUrlCache.get(id);
+    const rec = await idbGet('images', id);
+    if (!rec?.blob) return '';
+    const u = URL.createObjectURL(rec.blob); imgUrlCache.set(id, u); return u;
+  }
+
+  /* ==================== 状态存储 ==================== */
+  const STORAGE_KEY = 'minimal_note_journal_v2';
+  const defaultState = () => ({
+    settings: {
+      theme: 'indigo', paperColor: 'white', paperPattern: 'dots',
+      fontSize: 16, globalFontId: 'sys-sans',
+      apiUrl: 'https://api.deepseek.com/v1/chat/completions', apiKey: '', apiModel: 'deepseek-chat'
+    },
+    fontsMeta: [],
+    days: {},        // { ds: { html, plainText, paperColor, paperPattern, weather:{tempMin,tempMax,sunTag,outfit,outfitItems:[],feel}, organizedSnapshot, items:[] } }
+    weekGoals: {},   // { monDs: { goals:[{id,text,done}], summary } }
+    monthGoals: {},  // { ym: { goals:[{id,text,done}], summary } }
+    yearGoals: {},   // { yr: { summary, items100:[{id,text,done,doneDate}] } }
+    todos: [],       // [{ id, text, rule, targetDate, urgent, done, doneDate, createdDate }]
+    periods: [],     // [{ id, startDate, endDate, pain, note }]
+    contacts: [],    // [{ id, name, relation, birthday, note }]
+    gifts: [],       // [{ id, date, contactName, direction, event, amount, method, imgId, note }]
+    bills: [],       // [{ id, name, amount, cycleDays, lastPaidDate, nextDueDate, valueTag:'常用'|'白交'|'待定', note }]
+    wishes: [],      // [{ id, name, price, date, altNote, bought, kind:'衣服'|'鞋子'|'日用'|'其他' }]
+    consumables: [], // [{ id, date, name, qty, unit, note }] 日用空瓶消耗
+    trips: []        // [{ id, title, date, endDate, items:[{id,name,status}] }]
+  });
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const p = JSON.parse(raw), d = defaultState();
+      return { ...d, ...p, settings: { ...d.settings, ...(p.settings||{}) } };
+    } catch { return defaultState(); }
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch { toast('存储空间接近上限，建议到设置导出带图备份'); }
+  }
+  function ensureDay(ds) {
+    if (!state.days[ds]) {
+      state.days[ds] = { html:'', plainText:'', paperColor:null, paperPattern:null, weather:null, organizedSnapshot:'', items:[] };
+    }
+    return state.days[ds];
+  }
+
+  /* ==================== 字体与主题 ==================== */
+  const loadedFonts = new Set();
+  async function loadAllCustomFonts() {
+    const all = await idbGetAll('fonts');
+    state.fontsMeta = all.map(f => ({ id: f.id, name: f.name }));
+    saveState();
+    for (const f of all) await ensureFontFace(f);
+    applyThemeAppearance();
+  }
+  async function ensureFontFace(rec) {
+    if (!rec || loadedFonts.has(rec.id)) return true;
+    try {
+      const buf = rec.data instanceof ArrayBuffer ? rec.data : await rec.data.arrayBuffer();
+      const face = new FontFace('UF_' + rec.id, buf);
+      await face.load(); document.fonts.add(face); loadedFonts.add(rec.id); return true;
+    } catch { return false; }
+  }
+  function getFontCss(fid) {
+    if (!fid || fid === 'sys-sans') return '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    if (fid === 'sys-serif') return '"Songti SC", "STSong", "SimSun", serif';
+    if (fid === 'sys-kai') return '"Kaiti SC", "STKaiti", "KaiTi", serif';
+    return `"UF_${fid}", -apple-system, "PingFang SC", sans-serif`;
+  }
+  function applyThemeAppearance(dayPC, dayPP) {
+    document.body.dataset.theme = state.settings.theme || 'indigo';
+    document.getElementById('app').className = 'paper-' + (dayPC || state.settings.paperColor || 'white');
+    const fs = state.settings.fontSize || 16;
+    document.documentElement.style.setProperty('--base-size', fs + 'px');
+    document.documentElement.style.setProperty('--line-step', Math.round(fs * 1.8) + 'px');
+    document.documentElement.style.setProperty('--font-main', getFontCss(state.settings.globalFontId));
+    document.getElementById('stage').className = route.view === 'day' ? ('pattern-' + (dayPP || state.settings.paperPattern || 'dots')) : 'pattern-blank';
+  }
+  function getAccentHex() {
+    return ({ indigo:'#3A5AFE', amber:'#C86D1F', sage:'#2D7A5F', terracotta:'#B84C56', graphite:'#2B2D33' })[state.settings.theme] || '#3A5AFE';
+  }
+
+  /* ==================== 路由 ==================== */
+  const route = { view: 'day', date: todayStr(), archiveTab: 'health', rawExpanded: false };
+  function navigate(view, opts = {}) {
+    if (route.view === 'day') saveCurrentEditor(route.date);
+    route.view = view;
+    if (opts.date) route.date = opts.date;
+    if (opts.archiveTab) route.archiveTab = opts.archiveTab;
+    route.rawExpanded = false;
+    render();
+  }
+
+  /* ==================== 辅助：历史穿衣单品词库 & 人情速查 & 经期预测 ==================== */
+  function getAllClothingTokens() {
+    const freq = new Map();
+    Object.values(state.days).forEach(d => {
+      if (!d.weather) return;
+      const arr = d.weather.outfitItems?.length ? d.weather.outfitItems : splitClothingItems(d.weather.outfit);
+      arr.forEach(item => freq.set(item, (freq.get(item) || 0) + 1));
+    });
+    return Array.from(freq.entries()).sort((a,b) => b[1] - a[1]).map(x => x[0]);
+  }
+
+  function getGiftSummaryForPerson(name) {
+    const target = name.trim().toLowerCase();
+    let rec = 0, sent = 0, cnt = 0;
+    state.gifts.forEach(g => {
+      if (g.contactName.trim().toLowerCase() === target) {
+        cnt++;
+        const a = Number(g.amount) || 0;
+        if (g.direction === '收') rec += a; else sent += a;
+      }
+    });
+    return { cnt, rec, sent };
+  }
+
+  function predictNextPeriod() {
+    if (!state.periods.length) return null;
+    const sorted = [...state.periods].sort((a,b)=>a.startDate.localeCompare(b.startDate));
+    let avg = 28;
+    if (sorted.length >= 2) {
+      let tot = 0, cnt = 0;
+      for (let i=1; i<sorted.length; i++) {
+        const diff = Math.round((new Date(sorted[i].startDate)-new Date(sorted[i-1].startDate))/86400000);
+        if (diff >= 18 && diff <= 45) { tot += diff; cnt++; }
+      }
+      if (cnt > 0) avg = Math.round(tot / cnt);
+    }
+    const last = sorted[sorted.length-1];
+    return { lastStart: last.startDate, avgCycle: avg, nextStart: addDays(last.startDate, avg) };
+  }
+
+  function collectTodayAlerts(ds) {
+    const alerts = [];
+    if (ds !== todayStr()) return alerts;
+    const we = isWeekend(ds);
+
+    state.todos.forEach(t => {
+      if (t.done) return;
+      if (t.rule === 'weekend' && !we) return;
+      if (t.rule === 'date' && t.targetDate && t.targetDate > ds) return;
+      const isMust = t.urgent || /必须|立刻|今天一定/.test(t.text);
+      alerts.push({ type:'todo', id:t.id, urgent:isMust, tag:isMust?'必须':(t.rule==='weekend'?'周末':'顺延'), text:t.text });
+    });
+
+    const d = state.days[ds];
+    if (d?.plainText) {
+      d.plainText.split(/\n+/).forEach(ln => {
+        const clean = ln.replace(/^\[.*?\]\s*/, '').trim();
+        if (clean.includes('必须') && !state.todos.some(t => t.text === clean)) {
+          alerts.push({ type:'text', urgent:true, tag:'必须', text:clean });
+        }
+      });
+    }
+
+    const nowDt = new Date(ds);
+    state.contacts.forEach(c => {
+      if (!c.birthday) return;
+      const p = c.birthday.split('-');
+      const mmdd = p.length===3 ? `${p[1]}-${p[2]}` : c.birthday;
+      if (!/^\d{2}-\d{2}$/.test(mmdd)) return;
+      let bDt = new Date(`${nowDt.getFullYear()}-${mmdd}`);
+      if (bDt < nowDt && (nowDt - bDt)/86400000 > 1) bDt = new Date(`${nowDt.getFullYear()+1}-${mmdd}`);
+      const diff = Math.round((bDt - nowDt)/86400000);
+      if (diff >= 0 && diff <= 5) {
+        const gs = getGiftSummaryForPerson(c.name);
+        const giftTip = gs.cnt ? ` · 往来: 曾收¥${gs.rec} / 送¥${gs.sent}` : '';
+        alerts.push({ type:'radar', urgent:false, tag:diff===0?'今天生日':`${diff}天后生日`, text:`${c.name}${c.relation?'（'+c.relation+'）':''}${giftTip}` });
+      }
+    });
+
+    state.bills.forEach(b => {
+      if (!b.nextDueDate) return;
+      const diff = Math.round((new Date(b.nextDueDate)-nowDt)/86400000);
+      if (diff >= -3 && diff <= 5) {
+        alerts.push({ type:'radar', urgent:diff<=0, tag:diff<0?'已到期':(diff===0?'今天缴费':`${diff}天后缴费`), text:`${b.name}${b.amount?' · ¥'+b.amount:''}` });
+      }
+    });
+
+    const np = predictNextPeriod();
+    if (np) {
+      const diff = Math.round((new Date(np.nextStart)-nowDt)/86400000);
+      if (diff >= -1 && diff <= 3) {
+        alerts.push({ type:'radar', urgent:false, tag:'经期预估', text:diff<=0?'预计这两天来生理期，注意保暖备用品':`预计 ${diff} 天后来生理期（${np.nextStart}）` });
+      }
+    }
+    return alerts;
+  }
+
+  /* ==================== 顶栏 ==================== */
+  function renderTopBar() {
+    document.getElementById('btn-settings').innerHTML = ICONS.sliders;
+    document.getElementById('btn-archive').innerHTML = `${ICONS.layers}<span>档案</span>`;
+    document.getElementById('btn-archive').classList.toggle('active', route.view === 'archive');
+    document.getElementById('btn-ai-top').innerHTML = ICONS.sparkle;
+    document.getElementById('btn-poster-top').innerHTML = ICONS.share;
+    document.getElementById('btn-poster-top').style.display = route.view === 'day' ? 'inline-flex' : 'none';
+
+    document.querySelectorAll('#seg-scale .seg-btn').forEach(b => b.classList.toggle('active', route.view === b.dataset.v));
+
+    const row2 = document.getElementById('tb-stepper-row');
+    if (route.view === 'day') {
+      const isT = route.date === todayStr();
+      row2.style.display = 'flex';
+      row2.innerHTML = `
+        <div class="date-stepper">
+          <button class="step-btn" id="st-prev">${ICONS.chevL}<span>前一天</span></button>
+          <span class="step-current">${route.date.slice(5)} ${getWeekdayCN(route.date)}</span>
+          <button class="step-btn" id="st-next"><span>后一天</span>${ICONS.chevR}</button>
+        </div>
+        <div>${!isT?`<button class="today-chip" id="st-today">回到今天</button>`:`<span style="font-size:12px;color:var(--ink-3);">今天</span>`}</div>
+      `;
+      document.getElementById('st-prev').onclick = () => navigate('day', { date: addDays(route.date, -1) });
+      document.getElementById('st-next').onclick = () => navigate('day', { date: addDays(route.date, 1) });
+      if (!isT) document.getElementById('st-today').onclick = () => navigate('day', { date: todayStr() });
+    } else if (route.view === 'week') {
+      const wk = getWeekRange(route.date);
+      row2.style.display = 'flex';
+      row2.innerHTML = `
+        <div class="date-stepper">
+          <button class="step-btn" id="st-prev">${ICONS.chevL}<span>上一周</span></button>
+          <span class="step-current">${wk[0].slice(5)} ~ ${wk[6].slice(5)}</span>
+          <button class="step-btn" id="st-next"><span>下一周</span>${ICONS.chevR}</button>
+        </div>
+        <button class="today-chip" id="st-today">本周</button>
+      `;
+      document.getElementById('st-prev').onclick = () => navigate('week', { date: addDays(wk[0], -7) });
+      document.getElementById('st-next').onclick = () => navigate('week', { date: addDays(wk[0], 7) });
+      document.getElementById('st-today').onclick = () => navigate('week', { date: todayStr() });
+    } else if (route.view === 'month') {
+      const [y,m] = route.date.split('-').map(Number);
+      row2.style.display = 'flex';
+      row2.innerHTML = `
+        <div class="date-stepper">
+          <button class="step-btn" id="st-prev">${ICONS.chevL}<span>上月</span></button>
+          <span class="step-current">${y} 年 ${m} 月</span>
+          <button class="step-btn" id="st-next"><span>下月</span>${ICONS.chevR}</button>
+        </div>
+        <button class="today-chip" id="st-today">本月</button>
+      `;
+      document.getElementById('st-prev').onclick = () => { const p=new Date(y,m-2,1); navigate('month',{date:`${p.getFullYear()}-${pad(p.getMonth()+1)}-01`}); };
+      document.getElementById('st-next').onclick = () => { const n=new Date(y,m,1); navigate('month',{date:`${n.getFullYear()}-${pad(n.getMonth()+1)}-01`}); };
+      document.getElementById('st-today').onclick = () => navigate('month', { date: todayStr() });
+    } else if (route.view === 'year') {
+      const yr = Number(route.date.slice(0,4));
+      row2.style.display = 'flex';
+      row2.innerHTML = `
+        <div class="date-stepper">
+          <button class="step-btn" id="st-prev">${ICONS.chevL}<span>${yr-1}</span></button>
+          <span class="step-current">${yr} 全年鉴</span>
+          <button class="step-btn" id="st-next"><span>${yr+1}</span>${ICONS.chevR}</button>
+        </div>
+        <button class="today-chip" id="st-today">今年</button>
+      `;
+      document.getElementById('st-prev').onclick = () => navigate('year', { date: `${yr-1}-01-01` });
+      document.getElementById('st-next').onclick = () => navigate('year', { date: `${yr+1}-01-01` });
+      document.getElementById('st-today').onclick = () => navigate('year', { date: todayStr() });
+    } else {
+      row2.style.display = 'none';
+    }
+  }
+
+  function render() {
+    renderTopBar();
+    const dock = document.getElementById('float-dock');
+    if (route.view === 'day') {
+      dock.style.display = 'flex';
+      const d = ensureDay(route.date);
+      applyThemeAppearance(d.paperColor, d.paperPattern);
+      renderDayView();
+    } else {
+      dock.style.display = 'none';
+      applyThemeAppearance();
+      if (route.view === 'week') renderWeekView();
+      else if (route.view === 'month') renderMonthView();
+      else if (route.view === 'year') renderYearView();
+      else if (route.view === 'archive') renderArchiveView();
+    }
+  }
+
+  /* ==================== 日页 ==================== */
+  function getLinkedTripsForDay(ds) {
+    return state.trips.filter(t => {
+      const start = t.date;
+      const end = t.endDate || t.date;
+      return ds >= start && ds <= end;
+    });
+  }
+
+  async function renderDayView() {
+    const ds = route.date;
+    const d = ensureDay(ds);
+    const [y,m,dayN] = ds.split('-');
+    const alerts = collectTodayAlerts(ds);
+    const hasUrg = alerts.some(a => a.urgent);
+    const structuredEntries = collectDayStructuredEntries(ds);
+
+    const w = d.weather;
+    const outfitDisplay = w ? (w.outfitItems?.length ? w.outfitItems.join(' + ') : w.outfit) : '';
+    const wLabel = w
+      ? `${w.tempMin!==''&&w.tempMin!==undefined?w.tempMin:'?'}~${w.tempMax!==''&&w.tempMax!==undefined?w.tempMax:'?'}℃ ${w.sunTag||''}${outfitDisplay?' · '+outfitDisplay:''}${w.feel?' ('+w.feel+')':''}`
+      : '记温度与穿衣';
+
+    const linkedTrips = getLinkedTripsForDay(ds);
+
+    const stage = document.getElementById('stage');
+    stage.innerHTML = `
+      <div class="day-canvas">
+        <div class="day-header">
+          <div class="day-date-block">
+            <span class="day-big-num">${Number(dayN)}</span>
+            <span class="day-meta-sub">${y}年${Number(m)}月 · ${getWeekdayCN(ds)}${ds===todayStr()?' · 今天':''}</span>
+          </div>
+          <button class="weather-pill" id="day-w-btn">${ICONS.sun}<span>${escHtml(wLabel)}</span></button>
+        </div>
+
+        ${alerts.length ? `
+          <div class="radar-strip ${hasUrg?'has-urgent':''}">
+            ${alerts.map(a => `
+              <div class="radar-row">
+                ${a.type==='todo'?`<button class="radar-chk" data-td-chk="${a.id}" title="标记完成"></button>`:''}
+                <span class="radar-badge ${a.urgent?'urgent':''}">${escHtml(a.tag)}</span>
+                <span>${escHtml(a.text)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${structuredEntries.length ? `
+          <div class="day-structured">
+            <div class="ds-section-label"><span>今日记事提炼（仅展示今天记录的类别）</span></div>
+            ${structuredEntries.map((it, idx) => `
+              <div class="ds-item" data-ds-idx="${idx}">
+                <span class="ds-dot ${it.dotCls}"></span>
+                <div class="ds-main">
+                  <div class="ds-title">${escHtml(it.title)}</div>
+                  ${it.sub?`<div class="ds-sub">${escHtml(it.sub)}</div>`:''}
+                </div>
+                <span class="ds-tag">${escHtml(it.tag)}</span>
+                <button class="ds-del" data-ds-del="${idx}">${ICONS.x}</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${linkedTrips.map(tr => `
+          <div class="day-trip-strip" data-open-trip="${tr.id}">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;">${ICONS.luggage} 出行清单：${escHtml(tr.title)}（${tr.items.length}项）</span>
+            <span style="font-size:12px;color:var(--accent);">点选核对 ›</span>
+          </div>
+        `).join('')}
+
+        ${(d.organizedSnapshot && d.plainText) ? `
+          <button class="raw-toggle-bar" id="raw-toggle-btn" style="margin-top:12px;">
+            <span>${route.rawExpanded ? '收起原始手记 ▴' : '展开 / 续写原始手记 ▾'}</span>
+          </button>
+        ` : ''}
+
+        <div class="raw-wrap ${(d.organizedSnapshot && d.plainText && !route.rawExpanded) ? 'collapsed' : ''}" id="raw-wrap">
+          <div id="note-editor" contenteditable="true" data-placeholder="直接在纸上写下今天的一切——睡眠、排便、吃喝、腿疼、穿衣、空瓶、随礼… 写完点右下角 ✨ 即可自动归类。"></div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('day-w-btn').onclick = () => openWeatherSheet(ds);
+    stage.querySelectorAll('[data-td-chk]').forEach(b => b.onclick = () => {
+      const t = state.todos.find(x => x.id === b.dataset.tdChk);
+      if (t) { t.done=true; t.doneDate=todayStr(); saveState(); toast('已完成'); renderDayView(); }
+    });
+    stage.querySelectorAll('.ds-item').forEach(el => el.onclick = e => {
+      if (e.target.closest('[data-ds-del]')) return;
+      structuredEntries[Number(el.dataset.dsIdx)].onEdit();
+    });
+    stage.querySelectorAll('[data-ds-del]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); structuredEntries[Number(b.dataset.dsDel)].onDel();
+    });
+    stage.querySelectorAll('[data-open-trip]').forEach(el => el.onclick = () => openTripDetail(el.dataset.openTrip));
+
+    const rbtn = document.getElementById('raw-toggle-btn');
+    if (rbtn) rbtn.onclick = () => {
+      route.rawExpanded = !route.rawExpanded;
+      document.getElementById('raw-wrap').classList.toggle('collapsed', !route.rawExpanded);
+      rbtn.querySelector('span').textContent = route.rawExpanded ? '收起原始手记 ▴' : '展开 / 续写原始手记 ▾';
+    };
+
+    const editor = document.getElementById('note-editor');
+    editor.innerHTML = d.html || '';
+    await hydrateEditorImages(editor);
+    bindEditorEvents(editor, ds);
+    stage.scrollTop = 0;
+  }
+
+  function collectDayStructuredEntries(ds) {
+    const d = ensureDay(ds);
+    const list = [];
+    state.periods.filter(p => p.startDate === ds).forEach(p => {
+      list.push({
+        dotCls:'period', tag:'经期',
+        title:`生理期开始${p.endDate?' 至 '+p.endDate:''}`,
+        sub:`痛经:${p.pain||'无'}${p.note?' · '+p.note:''}`,
+        onEdit:()=>openPeriodOverlay(p.id),
+        onDel:()=>{ state.periods=state.periods.filter(x=>x.id!==p.id); saveState(); renderDayView(); }
+      });
+    });
+    state.gifts.filter(g => g.date === ds).forEach(g => {
+      list.push({
+        dotCls:'gift', tag:'人情',
+        title:`${g.direction}「${g.contactName}」${g.amount?'¥'+g.amount:''}`,
+        sub:`${g.event} · ${g.method}${g.note?' · '+g.note:''}`,
+        onEdit:()=>openGiftOverlay(g.id),
+        onDel:()=>{ state.gifts=state.gifts.filter(x=>x.id!==g.id); saveState(); renderDayView(); }
+      });
+    });
+    state.consumables.filter(c => c.date === ds).forEach(c => {
+      list.push({
+        dotCls:'cons', tag:'消耗',
+        title:`空瓶/消耗：${c.name} × ${c.qty}${c.unit||''}`,
+        sub:c.note||'',
+        onEdit:()=>openConsumableOverlay(c.id),
+        onDel:()=>{ state.consumables=state.consumables.filter(x=>x.id!==c.id); saveState(); renderDayView(); }
+      });
+    });
+    (d.items || []).forEach(it => {
+      let dotCls='', tag='日常', title=it.title||'', sub=it.summary||'';
+      if (it.category==='health') {
+        dotCls='health'; tag = it.metricName ? '体征' : (it.symptomTag||'健康');
+        if (it.metricName) {
+          title = `${it.metricName} · ${it.metricValue}${it.metricUnit||''}`;
+          sub = [it.timeSlot, it.feeling].filter(Boolean).join(' · ');
+        } else sub = [it.timeSlot, it.summary, it.feeling].filter(Boolean).join(' · ');
+      } else if (it.category==='bill') { dotCls='bill'; tag='消费'; }
+      else if (it.category==='diet') { dotCls='diet'; tag='饮食'; }
+      else if (it.category==='event') { tag='事件'; }
+      list.push({
+        dotCls, tag, title, sub,
+        onEdit:()=>openDayItemOverlay(ds, it.id),
+        onDel:()=>{ d.items=d.items.filter(x=>x.id!==it.id); saveState(); renderDayView(); }
+      });
+    });
+    return list;
+  }
+
+  /* 编辑器底层 */
+  function extractImageIdsFromHtml(html) {
+    if (!html) return [];
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    return Array.from(div.querySelectorAll('.gn-img-wrap[data-img-id]')).map(el => el.dataset.imgId).filter(Boolean);
+  }
+  async function hydrateEditorImages(editor) {
+    for (const w of editor.querySelectorAll('.gn-img-wrap[data-img-id]')) {
+      const im = w.querySelector('img');
+      if (im) { const u = await getImageUrl(w.dataset.imgId); if (u) im.src = u; }
+    }
+  }
+  function serializeEditorHtml(editor) {
+    const clone = editor.cloneNode(true);
+    clone.querySelectorAll('.gn-img-wrap img').forEach(im => im.removeAttribute('src'));
+    return clone.innerHTML;
+  }
+  function extractPlainText(editor) {
+    const parts = [];
+    const walk = n => {
+      if (n.nodeType===3) return n.textContent;
+      if (n.nodeType!==1) return '';
+      if (n.tagName==='BR') return '\n';
+      if (n.classList.contains('gn-img-wrap')) return '';
+      if (n.classList.contains('gn-todo-row')) {
+        return (n.dataset.done==='1'?'[已完成] ':'[待办] ') + (n.querySelector('.gn-todo-text')?.textContent||'') + '\n';
+      }
+      let out = ''; n.childNodes.forEach(c => out += walk(c));
+      if (/^(DIV|P|H1|H2|BLOCKQUOTE)$/.test(n.tagName) && !out.endsWith('\n')) out += '\n';
+      return out;
+    };
+    editor.childNodes.forEach(c => parts.push(walk(c)));
+    return parts.join('').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  let saveTimer = null;
+  function saveCurrentEditor(ds) {
+    const ed = document.getElementById('note-editor'); if (!ed) return;
+    const d = ensureDay(ds);
+    d.html = serializeEditorHtml(ed);
+    d.plainText = extractPlainText(ed);
+    saveState();
+  }
+  function createTodoRow(text='', done=false) {
+    const div = document.createElement('div');
+    div.className = 'gn-todo-row'; div.dataset.done = done?'1':'0';
+    div.innerHTML = `<span class="gn-check" contenteditable="false">${done?ICONS.check:''}</span><span class="gn-todo-text">${escHtml(text)}</span><button class="gn-pin-btn" contenteditable="false">推雷达</button>`;
+    return div;
+  }
+  function placeCaret(el) {
+    const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  function bindEditorEvents(editor, ds) {
+    editor.addEventListener('input', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveCurrentEditor(ds), 260); });
+    editor.addEventListener('blur', () => saveCurrentEditor(ds));
+    editor.addEventListener('click', e => {
+      const chk = e.target.closest('.gn-check');
+      if (chk) {
+        e.preventDefault();
+        const row = chk.closest('.gn-todo-row');
+        const next = row.dataset.done==='1'?'0':'1';
+        row.dataset.done = next; chk.innerHTML = next==='1'?ICONS.check:'';
+        saveCurrentEditor(ds); return;
+      }
+      const pin = e.target.closest('.gn-pin-btn');
+      if (pin) {
+        e.preventDefault();
+        const txt = pin.closest('.gn-todo-row').querySelector('.gn-todo-text')?.textContent.trim();
+        if (!txt) return toast('请先输入待办内容');
+        if (!state.todos.some(t => t.text===txt && !t.done)) {
+          state.todos.push({ id:uid(), text:txt, rule:'daily', targetDate:ds, urgent:txt.includes('必须'), done:false, doneDate:'', createdDate:ds });
+          saveState(); toast('已加入顺延待办雷达'); renderDayView();
+        } else toast('雷达里已有这条待办');
+        return;
+      }
+      const del = e.target.closest('.gn-img-del');
+      if (del) { e.preventDefault(); del.closest('.gn-img-wrap').remove(); saveCurrentEditor(ds); return; }
+      const img = e.target.closest('.gn-img-wrap img');
+      if (img?.src) openOverlay('查看图片', '', `<div style="text-align:center;"><img src="${img.src}" style="max-width:100%;border-radius:10px;"></div>`);
+    });
+    editor.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const sel = window.getSelection(); if (!sel.rangeCount) return;
+        const row = sel.anchorNode.nodeType===1 ? sel.anchorNode.closest('.gn-todo-row') : sel.anchorNode.parentElement?.closest('.gn-todo-row');
+        if (row) {
+          e.preventDefault();
+          const txt = row.querySelector('.gn-todo-text').textContent.trim();
+          if (!txt) { const p=document.createElement('p'); p.innerHTML='<br>'; row.replaceWith(p); placeCaret(p); }
+          else { const nr=createTodoRow('',false); row.after(nr); placeCaret(nr.querySelector('.gn-todo-text')); }
+          saveCurrentEditor(ds);
+        }
+      }
+    });
+  }
+
+  /* ==================== 底部悬浮格式工具栏 ==================== */
+  function setupFloatingDock() {
+    document.getElementById('dk-todo').innerHTML = ICONS.checkBox;
+    document.getElementById('dk-hr').innerHTML = ICONS.minus;
+    document.getElementById('dk-img').innerHTML = ICONS.image;
+    document.getElementById('dk-paper').innerHTML = ICONS.grid;
+    document.getElementById('dk-ai').innerHTML = ICONS.sparkle;
+    document.getElementById('dk-add').innerHTML = ICONS.plus;
+    document.getElementById('ico-quote-btn').innerHTML = ICONS.quote;
+
+    const subAa = document.getElementById('dock-sub-aa');
+    const subPaper = document.getElementById('dock-sub-paper');
+    const openEd = () => {
+      const wrap = document.getElementById('raw-wrap');
+      if (wrap?.classList.contains('collapsed')) {
+        route.rawExpanded = true; wrap.classList.remove('collapsed');
+        const tb = document.getElementById('raw-toggle-btn');
+        if (tb) tb.querySelector('span').textContent = '收起原始手记 ▴';
+      }
+      return document.getElementById('note-editor');
+    };
+
+    document.getElementById('dk-aa').onclick = () => { subPaper.classList.remove('open'); subAa.classList.toggle('open'); };
+    document.getElementById('dk-paper').onclick = () => { subAa.classList.remove('open'); subPaper.classList.toggle('open'); };
+
+    subAa.querySelectorAll('[data-cmd]').forEach(b => {
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => {
+        const ed = openEd(); if (!ed) return; ed.focus();
+        const c = b.dataset.cmd;
+        if (c==='h1') document.execCommand('formatBlock',false,'<h1>');
+        else if (c==='h2') document.execCommand('formatBlock',false,'<h2>');
+        else if (c==='p') document.execCommand('formatBlock',false,'<p>');
+        else if (c==='quote') document.execCommand('formatBlock',false,'<blockquote>');
+        else if (c==='bold') document.execCommand('bold',false);
+        else if (c==='underline') document.execCommand('underline',false);
+        saveCurrentEditor(route.date);
+      };
+    });
+    subAa.querySelectorAll('[data-ink]').forEach(b => {
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => { const ed=openEd(); if(!ed)return; ed.focus(); document.execCommand('foreColor',false,b.dataset.ink); saveCurrentEditor(route.date); };
+    });
+    subAa.querySelectorAll('[data-hilite]').forEach(b => {
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => { const ed=openEd(); if(!ed)return; ed.focus(); document.execCommand('hiliteColor',false,b.dataset.hilite); saveCurrentEditor(route.date); };
+    });
+    subPaper.querySelectorAll('[data-paper]').forEach(b => b.onclick = () => {
+      const d=ensureDay(route.date); d.paperColor=b.dataset.paper; saveState(); applyThemeAppearance(d.paperColor, d.paperPattern);
+    });
+    subPaper.querySelectorAll('[data-pat]').forEach(b => b.onclick = () => {
+      const d=ensureDay(route.date); d.paperPattern=b.dataset.pat; saveState(); applyThemeAppearance(d.paperColor, d.paperPattern);
+    });
+
+    document.getElementById('dk-todo').onmousedown = e => e.preventDefault();
+    document.getElementById('dk-todo').onclick = () => {
+      const ed=openEd(); if(!ed)return; ed.focus();
+      const row=createTodoRow('',false), sel=window.getSelection();
+      if (sel.rangeCount && ed.contains(sel.anchorNode)) { const r=sel.getRangeAt(0); r.collapse(false); r.insertNode(row); }
+      else ed.appendChild(row);
+      placeCaret(row.querySelector('.gn-todo-text')); saveCurrentEditor(route.date);
+    };
+    document.getElementById('dk-hr').onmousedown = e => e.preventDefault();
+    document.getElementById('dk-hr').onclick = () => { const ed=openEd(); if(!ed)return; ed.focus(); document.execCommand('insertHorizontalRule',false); saveCurrentEditor(route.date); };
+    document.getElementById('dk-img').onclick = () => document.getElementById('f-img').click();
+    document.getElementById('f-img').onchange = async e => {
+      const files = Array.from(e.target.files||[]); e.target.value=''; if(!files.length)return;
+      const ed = openEd(); if(!ed)return;
+      for (const f of files) {
+        const id=await saveImageBlob(f), url=await getImageUrl(id);
+        const w=document.createElement('div'); w.className='gn-img-wrap'; w.contentEditable='false'; w.dataset.imgId=id;
+        w.innerHTML=`<img src="${url}"><button class="gn-img-del" type="button">${ICONS.x}</button>`;
+        ed.appendChild(w); const p=document.createElement('p'); p.innerHTML='<br>'; ed.appendChild(p);
+      }
+      saveCurrentEditor(route.date); toast('图片已插入本页');
+    };
+    document.getElementById('dk-ai').onclick = () => openAIWorkbench('range', [route.date]);
+    document.getElementById('dk-add').onclick = () => openQuickAddSheet(route.date);
+  }
+
+  function setupSwipeNav() {
+    const stage = document.getElementById('stage');
+    let sx=0, sy=0, act=false;
+    stage.addEventListener('touchstart', e => {
+      if (route.view!=='day' || e.touches.length!==1) return;
+      sx=e.touches[0].clientX; sy=e.touches[0].clientY; act=true;
+    }, { passive:true });
+    stage.addEventListener('touchend', e => {
+      if (!act || route.view!=='day') return; act=false;
+      const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+      if (Math.abs(dx)>82 && Math.abs(dx)>Math.abs(dy)*1.9) navigate('day', { date: addDays(route.date, dx>0?-1:1) });
+    }, { passive:true });
+  }
+
+  /* ==================== 周 / 月 / 年视图 ==================== */
+  function renderWeekView() {
+    const wk = getWeekRange(route.date), mon = wk[0];
+    if (!state.weekGoals[mon]) state.weekGoals[mon] = { goals:[], summary:'' };
+    const wg = state.weekGoals[mon];
+
+    document.getElementById('stage').innerHTML = `
+      <div class="page-pad">
+        <div class="sec-head">
+          <h3 class="sec-title">本周要紧的事</h3>
+          <button class="btn soft" id="wk-add-g">+ 目标</button>
+        </div>
+        <div class="card">
+          ${wg.goals.length ? wg.goals.map(g => `
+            <div class="list-row">
+              <button class="gn-check" style="margin-top:2px;${g.done?'background:var(--accent);border-color:var(--accent);color:#fff':''}" data-wgt="${g.id}">${g.done?ICONS.check:''}</button>
+              <div class="lr-main" style="${g.done?'text-decoration:line-through;color:var(--ink-3)':''}">${escHtml(g.text)}</div>
+              <button class="ds-del" data-wgd="${g.id}">${ICONS.x}</button>
+            </div>
+          `).join('') : '<div class="lr-sub">定两三件本周真正要紧的事即可。</div>'}
+        </div>
+
+        <div class="sec-head">
+          <h3 class="sec-title">七天记录</h3>
+          <div class="sec-actions">
+            <button class="btn" id="wk-org">① 补整理本周</button>
+            <button class="btn primary" id="wk-sum">② 周总结</button>
+          </div>
+        </div>
+        <div class="card">
+          ${wk.map(ds => {
+            const d=state.days[ds], cnt=d?.items?.length||0;
+            const prev = cnt ? d.items.slice(0,3).map(i=>i.metricName?`${i.metricName}${i.metricValue}${i.metricUnit||''}`:(i.title||'')).join(' · ')
+              : (d?.plainText ? d.plainText.slice(0,72) : '（空白）');
+            return `
+              <div class="list-row" data-jd="${ds}" style="cursor:pointer;">
+                <div class="lr-main"><div class="lr-title">${ds.slice(5)} ${getWeekdayCN(ds)} ${ds===todayStr()?'· 今天':''}</div><div class="lr-sub">${escHtml(prev)}</div></div>
+                <span style="font-size:12px;color:var(--ink-3);">${d?.organizedSnapshot?'已整理':''} ›</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="sec-head"><h3 class="sec-title">周总结</h3></div>
+        <textarea class="fta" id="wk-sum-ta" placeholder="周总结…">${escHtml(wg.summary||'')}</textarea>
+      </div>
+    `;
+    document.getElementById('wk-add-g').onclick = () => openModal({
+      title:'新增本周小目标', bodyHtml:`<input class="fi" id="m-wg-i" placeholder="写下本周要做的事">`,
+      onMount:()=>document.getElementById('m-wg-i').focus(),
+      onOk:()=>{ const v=document.getElementById('m-wg-i').value.trim(); if(!v)return false; wg.goals.push({id:uid(),text:v,done:false}); saveState(); renderWeekView(); }
+    });
+    document.querySelectorAll('[data-wgt]').forEach(b=>b.onclick=()=>{ const g=wg.goals.find(x=>x.id===b.dataset.wgt); if(g){g.done=!g.done;saveState();renderWeekView();} });
+    document.querySelectorAll('[data-wgd]').forEach(b=>b.onclick=()=>{ wg.goals=wg.goals.filter(x=>x.id!==b.dataset.wgd); saveState(); renderWeekView(); });
+    document.querySelectorAll('[data-jd]').forEach(el=>el.onclick=()=>navigate('day',{date:el.dataset.jd}));
+    document.getElementById('wk-sum-ta').onchange = e => { wg.summary=e.target.value; saveState(); };
+    document.getElementById('wk-org').onclick = () => openAIWorkbench('range', wk);
+    document.getElementById('wk-sum').onclick = () => openPeriodAnalysis(`本周总结 (${wk[0].slice(5)}~${wk[6].slice(5)})`, wk, txt => { wg.summary=txt; saveState(); renderWeekView(); });
+  }
+
+  function renderMonthView() {
+    const [y,m] = route.date.split('-').map(Number), ym = `${y}-${pad(m)}`;
+    const first = new Date(y, m-1, 1), offset = (first.getDay()||7)-1, dim = new Date(y, m, 0).getDate();
+    const mDates = Array.from({length:dim}, (_,i)=>`${ym}-${pad(i+1)}`);
+
+    const periodSet = new Set();
+    state.periods.forEach(p => {
+      const end = p.endDate || addDays(p.startDate, 4);
+      for (let i=0;i<12;i++) { const c=addDays(p.startDate,i); if(c>end)break; periodSet.add(c); }
+    });
+    const cells = [];
+    for (let i=offset; i>0; i--) cells.push({ ds:addDays(`${ym}-01`,-i), other:true });
+    for (const ds of mDates) cells.push({ ds, other:false });
+    while (cells.length%7!==0) cells.push({ ds:addDays(cells[cells.length-1].ds,1), other:true });
+
+    if (!state.monthGoals[ym]) state.monthGoals[ym] = { goals:[], summary:'' };
+    const mg = state.monthGoals[ym];
+    if (!mg.goals) mg.goals = [];
+
+    document.getElementById('stage').innerHTML = `
+      <div class="page-pad">
+        <div class="sec-head">
+          <h3 class="sec-title">${m} 月目标</h3>
+          <button class="btn soft" id="mo-add-g">+ 本月目标</button>
+        </div>
+        <div class="card">
+          ${mg.goals.length ? mg.goals.map(g => `
+            <div class="list-row">
+              <button class="gn-check" style="margin-top:2px;${g.done?'background:var(--accent);border-color:var(--accent);color:#fff':''}" data-mgt="${g.id}">${g.done?ICONS.check:''}</button>
+              <div class="lr-main" style="${g.done?'text-decoration:line-through;color:var(--ink-3)':''}">${escHtml(g.text)}</div>
+              <button class="ds-del" data-mgd="${g.id}">${ICONS.x}</button>
+            </div>
+          `).join('') : '<div class="lr-sub">写下这个月最想完成或守住的重点。</div>'}
+        </div>
+
+        <div class="sec-head">
+          <span style="font-size:12px;color:var(--ink-2);">● 主色=记事 · 绿=健康 · 橙=人情 · 粉底=经期</span>
+          <div class="sec-actions">
+            <button class="btn" id="mo-org">① 补整理本月</button>
+            <button class="btn primary" id="mo-sum">② 月度分析</button>
+          </div>
+        </div>
+        <div class="cal-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid">
+          ${cells.map(c => {
+            const d=state.days[c.ds];
+            const hasN=!!(d?.plainText||d?.items?.length), hasH=!!(d?.items?.some(x=>x.category==='health')), hasG=state.gifts.some(g=>g.date===c.ds);
+            return `
+              <div class="cal-cell ${c.other?'other':''} ${c.ds===todayStr()?'today':''} ${periodSet.has(c.ds)?'period-day':''}" data-cd="${c.ds}">
+                <span class="cal-day-num">${Number(c.ds.slice(8))}</span>
+                <div class="cal-dots">
+                  ${hasN?'<span class="c-dot" style="background:var(--accent)"></span>':''}
+                  ${hasH?'<span class="c-dot" style="background:var(--ok)"></span>':''}
+                  ${hasG?'<span class="c-dot" style="background:var(--warn)"></span>':''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="sec-head" style="margin-top:20px;"><h3 class="sec-title">${m}月规律总结</h3></div>
+        <textarea class="fta" id="mo-sum-ta" placeholder="本月规律总结…">${escHtml(mg.summary||'')}</textarea>
+      </div>
+    `;
+    document.getElementById('mo-add-g').onclick = () => openModal({
+      title:`新增 ${m} 月目标`, bodyHtml:`<input class="fi" id="m-mg-i" placeholder="如：九月坚持早睡观察皮肤情况">`,
+      onMount:()=>document.getElementById('m-mg-i').focus(),
+      onOk:()=>{ const v=document.getElementById('m-mg-i').value.trim(); if(!v)return false; mg.goals.push({id:uid(),text:v,done:false}); saveState(); renderMonthView(); }
+    });
+    document.querySelectorAll('[data-mgt]').forEach(b=>b.onclick=()=>{ const g=mg.goals.find(x=>x.id===b.dataset.mgt); if(g){g.done=!g.done;saveState();renderMonthView();} });
+    document.querySelectorAll('[data-mgd]').forEach(b=>b.onclick=()=>{ mg.goals=mg.goals.filter(x=>x.id!==b.dataset.mgd); saveState(); renderMonthView(); });
+    document.querySelectorAll('[data-cd]').forEach(el=>el.onclick=()=>navigate('day',{date:el.dataset.cd}));
+    document.getElementById('mo-sum-ta').onchange = e => { mg.summary=e.target.value; saveState(); };
+    document.getElementById('mo-org').onclick = () => openAIWorkbench('range', mDates);
+    document.getElementById('mo-sum').onclick = () => openPeriodAnalysis(`${ym} 月度规律分析`, mDates, txt => { mg.summary=txt; saveState(); renderMonthView(); });
+  }
+
+  function renderYearView() {
+    const yr = route.date.slice(0,4);
+    if (!state.yearGoals[yr]) state.yearGoals[yr] = { summary:'', items100:[] };
+    const yg = state.yearGoals[yr];
+
+    const periodSet = new Set();
+    state.periods.forEach(p => {
+      const end = p.endDate || addDays(p.startDate, 4);
+      for (let i=0;i<12;i++){ const c=addDays(p.startDate,i); if(c>end)break; periodSet.add(c); }
+    });
+
+    const seasonMap = {'春':0,'夏':0,'秋':0,'冬':0}, seasonTags = {'春':new Set(),'夏':new Set(),'秋':new Set(),'冬':new Set()};
+    Object.keys(state.days).forEach(ds => {
+      if (!ds.startsWith(yr)) return;
+      const sn = getSeasonCN(Number(ds.slice(5,7)));
+      (state.days[ds].items||[]).forEach(it => {
+        if (it.category==='health' && !it.metricName) { seasonMap[sn]++; seasonTags[sn].add(it.symptomTag||it.title||'不适'); }
+      });
+    });
+
+    // 跨年同月对比（默认选当前查看的月或今天所在月）
+    const compareMonth = window._cmpMonth || Number(todayStr().slice(5,7));
+    const cmPad = pad(compareMonth);
+    const allYears = Array.from(new Set([
+      ...Object.keys(state.days).map(d=>d.slice(0,4)),
+      ...state.periods.map(p=>p.startDate.slice(0,4)),
+      yr
+    ])).sort();
+    const cmpRows = allYears.map(yItem => {
+      const prefix = `${yItem}-${cmPad}-`;
+      const symList = [], temps = [];
+      Object.keys(state.days).forEach(ds => {
+        if (!ds.startsWith(prefix)) return;
+        const d = state.days[ds];
+        (d.items||[]).forEach(it => {
+          if (it.category==='health' && !it.metricName) symList.push(`${ds.slice(8)}日:${it.symptomTag||it.title}`);
+        });
+        if (d.weather?.tempMax!=='' && d.weather?.tempMax!==undefined) temps.push(Number(d.weather.tempMax));
+      });
+      const perCnt = state.periods.filter(p => p.startDate.startsWith(prefix)).length;
+      const avgMaxT = temps.length ? (temps.reduce((a,b)=>a+b,0)/temps.length).toFixed(1)+'℃' : '无';
+      return { year: yItem, symList, avgMaxT, perCnt };
+    }).filter(r => r.symList.length || r.perCnt || r.avgMaxT !== '无' || r.year === yr);
+
+    const yDates = [];
+    for (let m=1;m<=12;m++) { const dim=new Date(Number(yr),m,0).getDate(); for (let d=1;d<=dim;d++) yDates.push(`${yr}-${pad(m)}-${pad(d)}`); }
+
+    document.getElementById('stage').innerHTML = `
+      <div class="page-pad">
+        <div class="sec-head">
+          <h3 class="sec-title">${yr} 四季身体总览</h3>
+          <button class="btn primary" id="yr-sum-btn">跨维度年报分析</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px;">
+          ${['春','夏','秋','冬'].map(sn => `
+            <div class="card" style="margin-bottom:0;">
+              <div style="font-weight:700;font-size:14.5px;">${sn}季 · ${seasonMap[sn]} 次不适</div>
+              <div class="lr-sub">${seasonTags[sn].size ? Array.from(seasonTags[sn]).slice(0,4).join('、') : '目前安稳'}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="sec-head">
+          <h3 class="sec-title">跨年同月对比（抓每年固定月份规律）</h3>
+          <select class="fs" id="yr-cmp-m" style="width:auto;padding:5px 10px;font-size:13px;">
+            ${Array.from({length:12},(_,i)=>i+1).map(m=>`<option value="${m}" ${m===compareMonth?'selected':''}>${m}月</option>`).join('')}
+          </select>
+        </div>
+        <div class="card">
+          ${cmpRows.map(r => `
+            <div class="list-row">
+              <div class="lr-main">
+                <div class="lr-title">${r.year} 年 ${compareMonth} 月 · 均高 ${r.avgMaxT} · 经期 ${r.perCnt} 次</div>
+                <div class="lr-sub">${r.symList.length ? '症状：'+escHtml(r.symList.join(' / ')) : '该月暂无身体不适记录'}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="sec-head"><h3 class="sec-title">12 个月手账热力分布</h3></div>
+        <div class="year-months">
+          ${Array.from({length:12}, (_,i)=>i+1).map(m => {
+            const dim=new Date(Number(yr),m,0).getDate(), ym=`${yr}-${pad(m)}`;
+            return `
+              <div class="ym-box" data-jmo="${ym}-01">
+                <div class="ym-name">${m}月</div>
+                <div class="ym-pixels">
+                  ${Array.from({length:dim}, (_,k) => {
+                    const ds=`${ym}-${pad(k+1)}`, d=state.days[ds];
+                    let cls='';
+                    if (periodSet.has(ds)) cls='per';
+                    else if (d?.items?.some(x=>x.category==='health'&&!x.metricName)) cls='sym';
+                    else if (d?.items?.length) cls='lvl2';
+                    else if (d?.plainText) cls='lvl1';
+                    return `<span class="ym-px ${cls}"></span>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="sec-head">
+          <h3 class="sec-title">今年要做的 100 件事 (${yg.items100.filter(x=>x.done).length}/${yg.items100.length})</h3>
+          <button class="btn soft" id="yr-add100">+ 添愿望</button>
+        </div>
+        <div class="card">
+          ${yg.items100.length ? yg.items100.map((it, idx) => `
+            <div class="list-row">
+              <button class="gn-check" style="margin-top:2px;${it.done?'background:var(--accent);border-color:var(--accent);color:#fff':''}" data-y1t="${it.id}">${it.done?ICONS.check:''}</button>
+              <div class="lr-main">
+                <div class="lr-title" style="${it.done?'text-decoration:line-through;color:var(--ink-3)':''}">${idx+1}. ${escHtml(it.text)}</div>
+                ${it.doneDate?`<div class="lr-sub">完成于 ${it.doneDate}</div>`:''}
+              </div>
+              <button class="ds-del" data-y1d="${it.id}">${ICONS.x}</button>
+            </div>
+          `).join('') : '<div class="lr-sub">写下今年想做的事，打钩完成会自动留念到当天手账。</div>'}
+        </div>
+
+        <div class="sec-head"><h3 class="sec-title">年度总览笔记</h3></div>
+        <textarea class="fta" id="yr-sum-ta" placeholder="年度复盘…">${escHtml(yg.summary||'')}</textarea>
+      </div>
+    `;
+    document.getElementById('yr-cmp-m').onchange = e => { window._cmpMonth = Number(e.target.value); renderYearView(); };
+    document.querySelectorAll('[data-jmo]').forEach(el=>el.onclick=()=>navigate('month',{date:el.dataset.jmo}));
+    document.getElementById('yr-add100').onclick = () => openModal({
+      title:'添加年度愿望（支持换行批量）', bodyHtml:`<textarea class="fta" id="m-100-ta" placeholder="每行一件事…"></textarea>`,
+      onMount:()=>document.getElementById('m-100-ta').focus(),
+      onOk:()=>{
+        const lines=document.getElementById('m-100-ta').value.split('\n').map(s=>s.trim()).filter(Boolean);
+        if(!lines.length)return false;
+        lines.forEach(s=>yg.items100.push({id:uid(),text:s,done:false,doneDate:''})); saveState(); renderYearView();
+      }
+    });
+    document.querySelectorAll('[data-y1t]').forEach(b=>b.onclick=()=>{
+      const it=yg.items100.find(x=>x.id===b.dataset.y1t); if(!it)return;
+      it.done=!it.done; it.doneDate=it.done?todayStr():'';
+      if(it.done) ensureDay(todayStr()).items.push({id:uid(),category:'event',title:`完成年度清单：${it.text}`,summary:'年度 100 件事打钩留念'});
+      saveState(); renderYearView();
+    });
+    document.querySelectorAll('[data-y1d]').forEach(b=>b.onclick=()=>{ yg.items100=yg.items100.filter(x=>x.id!==b.dataset.y1d); saveState(); renderYearView(); });
+    document.getElementById('yr-sum-ta').onchange = e => { yg.summary=e.target.value; saveState(); };
+    document.getElementById('yr-sum-btn').onclick = () => openPeriodAnalysis(`${yr} 年度跨维规律分析`, yDates, txt => { yg.summary=txt; saveState(); renderYearView(); });
+  }
+
+  /* ==================== 多维档案 ==================== */
+  function renderArchiveView() {
+    const tabs = [
+      { id:'health',   label:'健康透视' },
+      { id:'baseline', label:'年度底线·穿衣实需' },
+      { id:'outfit',   label:'温度穿搭' },
+      { id:'trips',    label:'出行复盘' },
+      { id:'gifts',    label:'人情往来' },
+      { id:'todos',    label:'待办与缴费' },
+      { id:'events',   label:'生活流水' }
+    ];
+    document.getElementById('stage').innerHTML = `
+      <div class="page-pad">
+        <div class="arch-tabs">
+          ${tabs.map(t => `<button class="arch-tab ${route.archiveTab===t.id?'active':''}" data-at="${t.id}">${t.label}</button>`).join('')}
+        </div>
+        <div id="arch-content"></div>
+      </div>
+    `;
+    document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { route.archiveTab = b.dataset.at; renderArchiveView(); });
+    const box = document.getElementById('arch-content');
+    if (route.archiveTab==='health') renderArchHealth(box);
+    else if (route.archiveTab==='baseline') renderArchBaseline(box);
+    else if (route.archiveTab==='outfit') renderArchOutfit(box);
+    else if (route.archiveTab==='trips') renderArchTrips(box);
+    else if (route.archiveTab==='gifts') renderArchGifts(box);
+    else if (route.archiveTab==='todos') renderArchTodosBills(box);
+    else renderArchEvents(box);
+  }
+
+  /* 档案1：健康透视（周/月/年折线对比 + 症状时段比例 + 医生看病页自动带出正文照片） */
+  function renderArchHealth(box) {
+    const symMap = new Map(), metricMap = new Map();
+    Object.keys(state.days).sort().forEach(ds => {
+      const d = state.days[ds];
+      (d.items||[]).forEach(it => {
+        if (it.category!=='health') return;
+        if (it.metricName) {
+          if (!metricMap.has(it.metricName)) metricMap.set(it.metricName, []);
+          metricMap.get(it.metricName).push({ date:ds, val:Number(it.metricValue), unit:it.metricUnit||'', slot:it.timeSlot||'', feeling:it.feeling||'' });
+        } else {
+          const tag = it.symptomTag || it.title || '不适';
+          if (!symMap.has(tag)) symMap.set(tag, []);
+          const bodyImgs = extractImageIdsFromHtml(d.html);
+          const allImgs = Array.from(new Set([...(it.imgIds||[]), ...bodyImgs]));
+          symMap.get(tag).push({ date:ds, ...it, allImgs, weather:d.weather, dayItems:d.items });
+        }
+      });
+    });
+
+    const symNames = Array.from(symMap.keys());
+    const selSym = window._selSym && symMap.has(window._selSym) ? window._selSym : (symNames[0]||'');
+    const metricNames = Array.from(metricMap.keys());
+    const selMet = window._selMet && metricMap.has(window._selMet) ? window._selMet : (metricNames[0]||'');
+    const chartRange = window._chartRange || 'month'; // 'week' | 'month' | 'year'
+    const np = predictNextPeriod();
+
+    let symHtml = '';
+    if (selSym) {
+      const records = [...symMap.get(selSym)].reverse();
+      const slots = {'清晨':0,'上午':0,'下午':0,'晚上':0,'睡前':0,'未标':0};
+      records.forEach(r => { if (slots[r.timeSlot]!==undefined) slots[r.timeSlot]++; else slots['未标']++; });
+      const tot = records.length || 1;
+      const ymCount = {};
+      records.forEach(r => { const ym=r.date.slice(0,7); ymCount[ym]=(ymCount[ym]||0)+1; });
+      const ymSum = Object.entries(ymCount).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>`${k}(${v}次)`).join(' · ');
+
+      symHtml = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:15px;">「${escHtml(selSym)}」分析（共 ${records.length} 次）</strong>
+            <button class="btn soft" id="hl-doc-btn">生成医生看病页</button>
+          </div>
+          <div class="lr-sub" style="margin-bottom:10px;">跨月分布：${escHtml(ymSum)}</div>
+          <div style="font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:4px;">发作时段比例：</div>
+          <div class="dist-bar-wrap">
+            ${Object.entries(slots).filter(([,v])=>v>0).map(([k,v]) => {
+              const pct = Math.round((v/tot)*100);
+              return `<div class="dist-row"><span class="dist-lbl">${k}</span><div class="dist-track"><div class="dist-fill" style="width:${pct}%"></div></div><span class="dist-pct">${pct}%</span></div>`;
+            }).join('')}
+          </div>
+          <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px;">
+            ${records.slice(0,15).map(r => {
+              const sl = r.dayItems?.find(x=>x.metricName==='睡眠');
+              const cross = [r.timeSlot, r.weather?`${r.weather.tempMin}~${r.weather.tempMax}℃ ${r.weather.sunTag||''}`:'', sl?`睡眠${sl.metricValue}${sl.metricUnit||''}`:''].filter(Boolean).join(' · ');
+              return `
+                <div class="list-row" data-jd="${r.date}" style="cursor:pointer;">
+                  <div class="lr-main">
+                    <div class="lr-title">${r.date} · ${escHtml(r.title||selSym)}</div>
+                    <div class="lr-sub">${escHtml(r.summary||r.feeling||'')} ${cross?'| 关联: '+escHtml(cross):''}</div>
+                    ${r.allImgs.length?`<div class="lr-sub" style="color:var(--accent);">含照片 ${r.allImgs.length} 张（看病页自动带出）</div>`:''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // 指标周期筛选与均值计算
+    let chartPts = [], avgCompareTxt = '';
+    if (selMet) {
+      const allPts = metricMap.get(selMet) || [];
+      const today = todayStr();
+      const daysBack = chartRange === 'week' ? 7 : (chartRange === 'month' ? 30 : 365);
+      const curStart = addDays(today, -(daysBack - 1));
+      const prevStart = addDays(curStart, -daysBack);
+      chartPts = allPts.filter(p => p.date >= curStart && p.date <= today);
+      const prevPts = allPts.filter(p => p.date >= prevStart && p.date < curStart);
+      if (!chartPts.length) chartPts = allPts.slice(-20);
+      const mean = arr => arr.length ? (arr.reduce((s,x)=>s+(isNaN(x.val)?0:x.val),0)/arr.length).toFixed(1) : null;
+      const curM = mean(chartPts), prevM = mean(prevPts);
+      const u = chartPts[0]?.unit || '';
+      avgCompareTxt = curM !== null
+        ? `本周期均值：<b>${curM}${escHtml(u)}</b>` + (prevM !== null ? ` · 上一周期：<b>${prevM}${escHtml(u)}</b>` : ' · 暂无上一周期对比数据')
+        : '';
+    }
+
+    box.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">症状聚类与时段分析</h3>
+        <div class="sec-actions">
+          <button class="btn" id="hl-add-sym">+ 记症状</button>
+          ${!selSym?`<button class="btn soft" id="hl-doc-btn">医生看病页</button>`:''}
+        </div>
+      </div>
+      ${symNames.length ? `<div class="tag-cloud">${symNames.map(n=>`<button class="sym-chip ${n===selSym?'active':''}" data-pick-sym="${escHtml(n)}"><span>${escHtml(n)}</span><span class="cnt">${symMap.get(n).length}</span></button>`).join('')}</div>${symHtml}`
+        : `<div class="card"><div class="lr-sub">写到身体不舒服时，整理后会自动聚合成症状标签，算出时段比例并带上当天照片。</div></div>`}
+
+      <div class="sec-head">
+        <h3 class="sec-title">体征节律对比曲线</h3>
+        <button class="btn" id="hl-add-met">+ 记指标</button>
+      </div>
+      <div class="card">
+        ${metricNames.length ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${metricNames.map(n=>`<button class="btn ${n===selMet?'primary':''}" data-pick-met="${escHtml(n)}">${escHtml(n)}</button>`).join('')}
+            </div>
+            <div class="seg-ctrl">
+              <button class="seg-btn ${chartRange==='week'?'active':''}" data-cr="week">周</button>
+              <button class="seg-btn ${chartRange==='month'?'active':''}" data-cr="month">月</button>
+              <button class="seg-btn ${chartRange==='year'?'active':''}" data-cr="year">年</button>
+            </div>
+          </div>
+          ${avgCompareTxt ? `<div class="lr-sub" style="margin-bottom:6px;">${avgCompareTxt}</div>` : ''}
+          <canvas class="chart-cv" id="hl-chart"></canvas>
+          <div style="margin-top:6px;">
+            ${[...chartPts].reverse().slice(0,8).map(pt => `
+              <div class="list-row" data-jd="${pt.date}" style="cursor:pointer;padding:8px 2px;">
+                <div class="lr-title">${pt.date} · ${pt.val}${escHtml(pt.unit)}</div>
+                <div class="lr-sub">${escHtml([pt.slot, pt.feeling].filter(Boolean).join(' · '))}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="lr-sub">记过排便、睡眠或玩手机时长后，支持按周 / 月 / 年切换对比曲线。</div>`}
+      </div>
+
+      <div class="sec-head">
+        <h3 class="sec-title">生理期周期引擎</h3>
+        <button class="btn" id="hl-add-per">+ 记经期</button>
+      </div>
+      <div class="card">
+        <div class="lr-sub" style="margin-bottom:8px;">${np?`上次：<b>${np.lastStart}</b> · 平均周期 <b>${np.avgCycle} 天</b> · 推算下次约 <b>${np.nextStart}</b>`:'记录开始日后自动推算周期并提前提醒。'}</div>
+        ${[...state.periods].sort((a,b)=>b.startDate.localeCompare(a.startDate)).slice(0,6).map(p => `
+          <div class="list-row">
+            <div class="lr-main" data-ep="${p.id}" style="cursor:pointer;">
+              <div class="lr-title">${p.startDate}${p.endDate?' ~ '+p.endDate:''} · 痛经:${p.pain||'无'}</div>
+              ${p.note?`<div class="lr-sub">${escHtml(p.note)}</div>`:''}
+            </div>
+            <button class="ds-del" data-dp="${p.id}">${ICONS.x}</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    box.querySelectorAll('[data-pick-sym]').forEach(b=>b.onclick=()=>{ window._selSym=b.dataset.pickSym; renderArchHealth(box); });
+    box.querySelectorAll('[data-pick-met]').forEach(b=>b.onclick=()=>{ window._selMet=b.dataset.pickMet; renderArchHealth(box); });
+    box.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{ window._chartRange=b.dataset.cr; renderArchHealth(box); });
+    box.querySelectorAll('[data-jd]').forEach(el=>el.onclick=()=>navigate('day',{date:el.dataset.jd}));
+    document.getElementById('hl-add-sym').onclick = () => openSymptomOverlay(todayStr());
+    document.getElementById('hl-add-met').onclick = () => openMetricOverlay(todayStr());
+    document.getElementById('hl-add-per').onclick = () => openPeriodOverlay();
+    const docBtn = document.getElementById('hl-doc-btn');
+    if (docBtn) docBtn.onclick = () => openDoctorOverlay(selSym);
+    box.querySelectorAll('[data-ep]').forEach(el=>el.onclick=()=>openPeriodOverlay(el.dataset.ep));
+    box.querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{ state.periods=state.periods.filter(x=>x.id!==b.dataset.dp); saveState(); renderArchHealth(box); });
+    if (selMet && chartPts.length) drawSmoothChart(document.getElementById('hl-chart'), chartPts);
+  }
+
+  function drawSmoothChart(canvas, pts) {
+    if (!canvas || !pts.length) return;
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth || 320, h = 210;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+    const accent = getAccentHex(), recent = pts.slice(-30);
+    const vals = recent.map(p=>isNaN(p.val)?0:p.val), minV = Math.min(...vals), maxV = Math.max(...vals), span = (maxV-minV)||1;
+    const pL=36, pR=14, pT=18, pB=26, pw=w-pL-pR, ph=h-pT-pB;
+
+    ctx.strokeStyle='rgba(28,29,33,0.06)'; ctx.lineWidth=1;
+    for (let i=0;i<=3;i++) {
+      const y=pT+(ph/3)*i; ctx.beginPath(); ctx.moveTo(pL,y); ctx.lineTo(w-pR,y); ctx.stroke();
+      ctx.fillStyle='#9AA0AE'; ctx.font='11px sans-serif'; ctx.fillText((maxV-(span/3)*i).toFixed(1).replace(/\.0$/,''), 2, y+4);
+    }
+    const coords = recent.map((p,i)=>({
+      x: recent.length===1 ? pL+pw/2 : pL+(pw/(recent.length-1))*i,
+      y: pT+ph-(((isNaN(p.val)?0:p.val)-minV)/span)*ph, date: p.date
+    }));
+    const grad = ctx.createLinearGradient(0, pT, 0, pT+ph);
+    grad.addColorStop(0, accent+'33'); grad.addColorStop(1, accent+'00');
+    ctx.beginPath();
+    coords.forEach((c,i)=>{ if(i===0)ctx.moveTo(c.x,c.y); else{const mx=(coords[i-1].x+c.x)/2; ctx.bezierCurveTo(mx,coords[i-1].y,mx,c.y,c.x,c.y);} });
+    ctx.lineTo(coords[coords.length-1].x, pT+ph); ctx.lineTo(coords[0].x, pT+ph); ctx.closePath();
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath();
+    coords.forEach((c,i)=>{ if(i===0)ctx.moveTo(c.x,c.y); else{const mx=(coords[i-1].x+c.x)/2; ctx.bezierCurveTo(mx,coords[i-1].y,mx,c.y,c.x,c.y);} });
+    ctx.strokeStyle=accent; ctx.lineWidth=2.4; ctx.stroke();
+    coords.forEach((c,i)=>{
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c.x,c.y,3.8,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=accent; ctx.lineWidth=2; ctx.stroke();
+      if(i===0||i===coords.length-1||i%Math.ceil(coords.length/4)===0){
+        ctx.fillStyle='#5A5E6A'; ctx.font='10px sans-serif'; ctx.fillText(c.date.slice(5), Math.max(2,c.x-13), h-6);
+      }
+    });
+  }
+
+  /* 档案2：年度底线·我到底需要多少东西（穿衣实穿频率榜 + 日用空瓶 + 订阅值不值 + 出行极简） */
+  function renderArchBaseline(box) {
+    const curYear = todayStr().slice(0,4);
+    const seasonFilter = window._baseSeason || '全部';
+
+    // 1. 统计单品穿着天数（按季/全年）
+    const clothFreq = new Map();
+    let recordedOutfitDays = 0;
+    Object.keys(state.days).forEach(ds => {
+      const d = state.days[ds];
+      if (!d.weather) return;
+      const sn = getSeasonCN(Number(ds.slice(5,7))) + '季';
+      if (seasonFilter !== '全部' && sn !== seasonFilter) return;
+      const items = d.weather.outfitItems?.length ? d.weather.outfitItems : splitClothingItems(d.weather.outfit);
+      if (!items.length) return;
+      recordedOutfitDays++;
+      items.forEach(it => clothFreq.set(it, (clothFreq.get(it)||0) + 1));
+    });
+    const rankedClothes = Array.from(clothFreq.entries()).sort((a,b)=>b[1]-a[1]);
+    const coreClothes = rankedClothes.filter(([,cnt]) => cnt >= 3);
+    const maxClothCnt = rankedClothes[0]?.[1] || 1;
+
+    // 今年购入衣服/鞋
+    const boughtThisYear = state.wishes.filter(w => w.bought && w.date.startsWith(curYear) && (w.kind==='衣服'||w.kind==='鞋子'));
+
+    // 2. 日用空瓶消耗统计（今年 vs 全部）
+    const consMap = new Map();
+    state.consumables.forEach(c => {
+      if (!c.date.startsWith(curYear)) return;
+      const k = c.name.trim();
+      if (!consMap.has(k)) consMap.set(k, { name:k, total:0, unit:c.unit||'瓶', logs:[] });
+      const st = consMap.get(k);
+      st.total += Number(c.qty) || 1;
+      st.logs.push(c);
+    });
+
+    // 3. 固定缴费与订阅年度估算
+    let yearBillTotal = 0;
+    const wastedBills = [];
+    state.bills.forEach(b => {
+      const amt = Number(b.amount) || 0;
+      const cyc = Number(b.cycleDays) || 365;
+      const estYear = Math.round((365 / cyc) * amt);
+      yearBillTotal += estYear;
+      if (b.valueTag === '白交') wastedBills.push(b);
+    });
+
+    // 4. 出行核心必带
+    const tripStats = new Map();
+    state.trips.forEach(tr => tr.items.forEach(it => {
+      if (it.status==='用上了'||it.status==='没用到') {
+        if (!tripStats.has(it.name)) tripStats.set(it.name, { name:it.name, used:0, tot:0 });
+        const st = tripStats.get(it.name); st.tot++; if(it.status==='用上了') st.used++;
+      }
+    }));
+    const tripEssential = Array.from(tripStats.values()).filter(x=>x.tot>0 && (x.used/x.tot)>=0.7).map(x=>x.name);
+
+    box.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">穿衣实需测算（常穿的是哪几件）</h3>
+        <button class="btn soft" id="bl-add-outfit">+ 记今天穿衣</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;gap:6px;">
+            ${['全部','春季','夏季','秋季','冬季'].map(s => `<button class="btn ${seasonFilter===s?'primary':''}" style="height:28px;font-size:12px;" data-bs="${s}">${s}</button>`).join('')}
+          </div>
+          <span class="lr-sub">已记 ${recordedOutfitDays} 天 · 高频核心(≥3天) <b>${coreClothes.length}</b> 件</span>
+        </div>
+        ${rankedClothes.length ? rankedClothes.slice(0,18).map(([name, cnt]) => {
+          const pct = Math.max(8, Math.round((cnt / maxClothCnt) * 100));
+          const isLow = cnt === 1;
+          return `
+            <div class="dist-row" style="margin-bottom:7px;">
+              <span style="width:116px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(name)}</span>
+              <div class="dist-track"><div class="dist-fill" style="width:${pct}%;background:${isLow?'var(--ink-3)':'var(--accent)'};"></div></div>
+              <span style="width:76px;text-align:right;font-size:12px;color:${isLow?'var(--ink-3)':'var(--ink-2)'};">${cnt} 天${isLow?' (少穿)':''}</span>
+            </div>
+          `;
+        }).join('') : `<div class="lr-sub">在日页点右上角「记温度与穿衣」，用逗号或点下方历史词条拼出今天穿的衣服，慢慢就会排出哪些衣服天天穿、哪些一年只穿过1次。</div>`}
+        ${boughtThisYear.length ? `<div class="lr-sub" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;">${curYear}年新买衣物/鞋：共 <b>${boughtThisYear.length}</b> 件（${boughtThisYear.map(x=>escHtml(x.name)).join('、')}）</div>` : ''}
+      </div>
+
+      <div class="sec-head">
+        <h3 class="sec-title">${curYear} 年日用空瓶与消耗 (${consMap.size} 种)</h3>
+        <button class="btn soft" id="bl-add-cons">+ 记空瓶消耗</button>
+      </div>
+      <div class="card">
+        ${consMap.size ? Array.from(consMap.values()).map(c => `
+          <div class="list-row">
+            <div class="lr-main">
+              <div class="lr-title">${escHtml(c.name)}</div>
+              <div class="lr-sub">最近一次：${c.logs[c.logs.length-1].date}</div>
+            </div>
+            <span class="ds-tag" style="background:var(--ok-soft);color:var(--ok);">全年 ${c.total} ${escHtml(c.unit)}</span>
+          </div>
+        `).join('') : '<div class="lr-sub">洗发水用完、沐浴露空瓶、牙膏换新时记一笔（或日记口述让 AI 提取），年底直接算出一年需要几瓶。</div>'}
+        ${state.consumables.length ? `
+          <div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px;">
+            ${[...state.consumables].reverse().slice(0,5).map(c => `
+              <div class="list-row" style="padding:6px 2px;">
+                <span class="lr-sub">${c.date} · ${escHtml(c.name)} ×${c.qty}${escHtml(c.unit||'')}</span>
+                <button class="ds-del" data-dcons="${c.id}">${ICONS.x}</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="sec-head">
+        <h3 class="sec-title">固定生活成本 & 出行底线</h3>
+      </div>
+      <div class="card">
+        <div class="list-row">
+          <div class="lr-main">
+            <div class="lr-title">年度固定缴费与订阅估算：约 <b>¥${yearBillTotal}</b> / 年</div>
+            <div class="lr-sub">${wastedBills.length ? `<span style="color:var(--danger);">发现 ${wastedBills.length} 项“在白交”：${wastedBills.map(b=>escHtml(b.name)).join('、')}，建议停掉</span>` : '目前所记订阅均正常使用（可在「待办与缴费」里标记是否白交）'}</div>
+          </div>
+        </div>
+        <div class="list-row">
+          <div class="lr-main">
+            <div class="lr-title">历次出行提纯出的核心必带 (${tripEssential.length} 样)</div>
+            <div class="lr-sub">${tripEssential.length ? escHtml(tripEssential.join('、')) : '完成几次出行清单核对后，自动汇总于此'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    box.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{ window._baseSeason=b.dataset.bs; renderArchBaseline(box); });
+    document.getElementById('bl-add-outfit').onclick = () => openWeatherSheet(todayStr());
+    document.getElementById('bl-add-cons').onclick = () => openConsumableOverlay();
+    box.querySelectorAll('[data-dcons]').forEach(b=>b.onclick=()=>{ state.consumables=state.consumables.filter(x=>x.id!==b.dataset.dcons); saveState(); renderArchBaseline(box); });
+  }
+
+  /* 档案3：温度穿搭对照 */
+  function getTempBucket(t) {
+    const n = Number(t); if (isNaN(n)) return '未标温度';
+    if (n<=0) return '零下严寒 (≤ 0℃)'; if (n<=10) return '冬春冷天 (1 ~ 10℃)';
+    if (n<=18) return '春秋微凉 (11 ~ 18℃)'; if (n<=25) return '舒适暖天 (19 ~ 25℃)';
+    return '盛夏炎热 (> 25℃)';
+  }
+  function renderArchOutfit(box) {
+    const buckets = new Map();
+    Object.keys(state.days).sort().reverse().forEach(ds => {
+      const w = state.days[ds].weather;
+      const outfitTxt = w ? (w.outfitItems?.length ? w.outfitItems.join(' + ') : w.outfit) : '';
+      if (!w || (!outfitTxt && !w.feel)) return;
+      const avg = (w.tempMin!==''&&w.tempMax!=='') ? (Number(w.tempMin)+Number(w.tempMax))/2 : (w.tempMax!==''?w.tempMax:w.tempMin);
+      const key = `${getTempBucket(avg)} · ${w.sunTag||'一般'}`;
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push({ date:ds, w, outfitTxt });
+    });
+    const order = { '刚好':0, '穿冷了':1, '有点热':2, '':3 };
+    box.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">温度穿衣对照（温区 × 晴阴）</h3>
+        <button class="btn soft" id="ot-today">+ 记今天穿衣</button>
+      </div>
+      ${buckets.size ? Array.from(buckets.entries()).map(([bk, list]) => {
+        list.sort((a,b)=>(order[a.w.feel||'']??3)-(order[b.w.feel||'']??3));
+        return `
+          <div class="card">
+            <div style="font-weight:700;font-size:14.5px;margin-bottom:8px;color:var(--accent-ink);">${escHtml(bk)}</div>
+            ${list.map(o => {
+              const fc = o.w.feel==='刚好'?'background:var(--ok-soft);color:var(--ok);':(o.w.feel==='穿冷了'?'background:var(--accent-soft);color:var(--accent-ink);':'background:var(--warn-soft);color:var(--warn);');
+              return `
+                <div class="list-row" data-jd="${o.date}" style="cursor:pointer;">
+                  <div class="lr-main">
+                    <div class="lr-title">${escHtml(o.outfitTxt||'未填衣物')}</div>
+                    <div class="lr-sub">${o.date} (${getSeasonCN(Number(o.date.slice(5,7)))}季) · ${o.w.tempMin??'?'}~${o.w.tempMax??'?'}℃</div>
+                  </div>
+                  ${o.w.feel?`<span class="ds-tag" style="${fc}">${escHtml(o.w.feel)}</span>`:''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('') : `<div class="card"><div class="lr-sub">记过温度与穿衣体感后，自动把历年“穿得刚好”的方案排在前面供借鉴。</div></div>`}
+    `;
+    document.getElementById('ot-today').onclick = () => openWeatherSheet(todayStr());
+    box.querySelectorAll('[data-jd]').forEach(el=>el.onclick=()=>navigate('day',{date:el.dataset.jd}));
+  }
+
+  /* 档案4：出行复盘 */
+  function renderArchTrips(box) {
+    const stats = new Map();
+    state.trips.forEach(tr => tr.items.forEach(it => {
+      const n = it.name.trim(); if (!n) return;
+      if (!stats.has(n)) stats.set(n, { name:n, total:0, used:0, unused:0 });
+      const st = stats.get(n);
+      if (it.status==='用上了'){ st.total++; st.used++; } else if (it.status==='没用到'){ st.total++; st.unused++; }
+    }));
+    const ranked = Array.from(stats.values()).filter(s=>s.total>0).map(s=>({...s, rate:Math.round((s.used/s.total)*100)})).sort((a,b)=>a.rate-b.rate||b.total-a.total);
+    const wasteful = ranked.filter(r=>r.rate<=35), essential = ranked.filter(r=>r.rate>=70).reverse();
+
+    box.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">跨次出行淘汰与必带结论</h3>
+        <button class="btn primary" id="tr-new">+ 新建出行清单</button>
+      </div>
+      ${ranked.length ? `
+        <div class="card">
+          <div style="font-weight:700;font-size:14px;color:var(--danger);margin-bottom:8px;">建议精简踢出（低使用率）</div>
+          ${wasteful.length ? wasteful.map(r=>`
+            <div class="dist-row" style="margin-bottom:6px;">
+              <span style="width:110px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.name)}</span>
+              <div class="dist-track"><div class="dist-fill" style="width:${Math.max(4,r.rate)}%;background:var(--danger);"></div></div>
+              <span style="width:92px;text-align:right;font-size:12px;color:var(--ink-2);">用${r.used}/${r.total}次 (${r.rate}%)</span>
+            </div>
+          `).join('') : '<div class="lr-sub">目前带的物品实用率都还不错。</div>'}
+          <div style="font-weight:700;font-size:14px;color:var(--ok);margin:14px 0 8px;">核心必带神器</div>
+          ${essential.length ? essential.map(r=>`
+            <div class="dist-row" style="margin-bottom:6px;">
+              <span style="width:110px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.name)}</span>
+              <div class="dist-track"><div class="dist-fill" style="width:${r.rate}%;background:var(--ok);"></div></div>
+              <span style="width:92px;text-align:right;font-size:12px;color:var(--ink-2);">用${r.used}/${r.total}次 (${r.rate}%)</span>
+            </div>
+          `).join('') : '<div class="lr-sub">多完成几次核对后自动生成必带榜。</div>'}
+        </div>
+      ` : `<div class="card"><div class="lr-sub">新建出行清单（可填起止日期，如青岛 21~23 号），回来点「用上了 / 没用到」，长期汇总出哪些东西根本不用带。</div></div>`}
+
+      <div class="sec-head"><h3 class="sec-title">历次出行 (${state.trips.length})</h3></div>
+      <div class="card">
+        ${state.trips.length ? [...state.trips].reverse().map(tr => {
+          const used=tr.items.filter(i=>i.status==='用上了').length, unused=tr.items.filter(i=>i.status==='没用到').length;
+          return `
+            <div class="list-row">
+              <div class="lr-main" data-otr="${tr.id}" style="cursor:pointer;">
+                <div class="lr-title">${escHtml(tr.title)} · ${tr.date}${tr.endDate&&tr.endDate!==tr.date?' ~ '+tr.endDate:''}</div>
+                <div class="lr-sub">共 ${tr.items.length} 样 · 用上 ${used} · 没用 ${unused}</div>
+              </div>
+              <button class="ds-del" data-dtr="${tr.id}">${ICONS.x}</button>
+            </div>
+          `;
+        }).join('') : '<div class="lr-sub">暂无出行清单。</div>'}
+      </div>
+    `;
+    document.getElementById('tr-new').onclick = () => openNewTripModal(todayStr());
+    box.querySelectorAll('[data-otr]').forEach(el=>el.onclick=()=>openTripDetail(el.dataset.otr));
+    box.querySelectorAll('[data-dtr]').forEach(b=>b.onclick=()=>{ state.trips=state.trips.filter(x=>x.id!==b.dataset.dtr); saveState(); renderArchTrips(box); });
+  }
+
+  /* 档案5：人情往来（按年份汇总 + 单人差额 + 直接看截图） */
+  function renderArchGifts(box) {
+    const q = (window._giftQ||'').trim().toLowerCase();
+    const list = state.gifts.filter(g => !q || g.contactName.toLowerCase().includes(q) || g.event.toLowerCase().includes(q))
+      .sort((a,b)=>b.date.localeCompare(a.date));
+
+    // 按年份统计
+    const yearMap = new Map();
+    state.gifts.forEach(g => {
+      const y = (g.date||todayStr()).slice(0,4);
+      if (!yearMap.has(y)) yearMap.set(y, { year:y, rec:0, sent:0, cnt:0 });
+      const st = yearMap.get(y); st.cnt++;
+      const a = Number(g.amount)||0;
+      if (g.direction==='收') st.rec += a; else st.sent += a;
+    });
+    const yearRows = Array.from(yearMap.values()).sort((a,b)=>b.year.localeCompare(a.year));
+
+    let personSum = '';
+    if (q && list.length) {
+      let rec=0, sent=0;
+      list.forEach(g => { const a=Number(g.amount)||0; if(g.direction==='收')rec+=a; else sent+=a; });
+      const diff = rec - sent;
+      personSum = `
+        <div class="card" style="background:var(--accent-soft);">
+          <div style="font-weight:700;font-size:15px;color:var(--accent-ink);margin-bottom:6px;">往来总账透视（${list.length} 笔）</div>
+          <div style="display:flex;gap:18px;font-size:13.5px;flex-wrap:wrap;">
+            <span>累计收礼：<b>¥${rec}</b></span>
+            <span>累计回/送礼：<b>¥${sent}</b></span>
+            <span>差额：<b>${diff>=0?'净收 ¥'+diff:'净送 ¥'+Math.abs(diff)}</b></span>
+          </div>
+        </div>
+      `;
+    }
+
+    box.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">人情往来与亲友生日</h3>
+        <div class="sec-actions">
+          <button class="btn" id="gf-c-add">+ 亲友生日</button>
+          <button class="btn primary" id="gf-g-add">+ 记礼金</button>
+        </div>
+      </div>
+      <div class="fg"><input class="fi" id="gf-q" placeholder="搜人名看累计收礼、回礼与差额（如：张三）" value="${escHtml(window._giftQ||'')}"></div>
+      ${personSum}
+      ${!q && yearRows.length ? `
+        <div class="card">
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">历年人情总账</div>
+          ${yearRows.map(yr => `
+            <div class="list-row" style="padding:7px 2px;">
+              <span class="lr-title">${yr.year} 年 (${yr.cnt}笔)</span>
+              <span class="lr-sub">收 ¥${yr.rec} · 送 ¥${yr.sent}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      <div class="card">
+        ${list.length ? list.map(g => `
+          <div class="list-row">
+            <div class="lr-main" data-eg="${g.id}" style="cursor:pointer;">
+              <div class="lr-title">${g.date} · ${g.direction}「${escHtml(g.contactName)}」${g.amount?'¥'+g.amount:''}</div>
+              <div class="lr-sub">${escHtml(g.event)} · ${escHtml(g.method)}${g.note?' · '+escHtml(g.note):''}</div>
+              ${g.imgId?`<div style="margin-top:6px;"><img class="gift-thumb" data-gimg="${g.imgId}" style="height:56px;border-radius:6px;cursor:zoom-in;" alt="凭证"></div>`:''}
+            </div>
+            <button class="ds-del" data-dg="${g.id}">${ICONS.x}</button>
+          </div>
+        `).join('') : '<div class="lr-sub">暂无人情记录。</div>'}
+      </div>
+
+      <div class="sec-head"><h3 class="sec-title">亲友生日雷达 (${state.contacts.length})</h3></div>
+      <div class="card">
+        ${state.contacts.length ? state.contacts.filter(c=>!q||c.name.toLowerCase().includes(q)).map(c => {
+          const gs = getGiftSummaryForPerson(c.name);
+          return `
+            <div class="list-row">
+              <div class="lr-main" data-ec="${c.id}" style="cursor:pointer;">
+                <div class="lr-title">${escHtml(c.name)} ${c.relation?'· '+escHtml(c.relation):''}</div>
+                <div class="lr-sub">生日：${escHtml(c.birthday||'未填')}${gs.cnt?` · 往来:收¥${gs.rec}/送¥${gs.sent}`:''}${c.note?' · '+escHtml(c.note):''}</div>
+              </div>
+              <button class="ds-del" data-dc="${c.id}">${ICONS.x}</button>
+            </div>
+          `;
+        }).join('') : '<div class="lr-sub">记录亲友生日后，生日前 5 天会在今天顶部自动连带往来礼金一起提醒。</div>'}
+      </div>
+    `;
+    box.querySelectorAll('.gift-thumb[data-gimg]').forEach(async im => {
+      const u = await getImageUrl(im.dataset.gimg);
+      if (u) { im.src=u; im.onclick=e=>{ e.stopPropagation(); openOverlay('转账 / 礼物凭证','',`<div style="text-align:center;"><img src="${u}" style="max-width:100%;border-radius:10px;"></div>`); }; }
+    });
+    document.getElementById('gf-q').oninput = e => { window._giftQ=e.target.value; renderArchGifts(box); };
+    document.getElementById('gf-g-add').onclick = () => openGiftOverlay();
+    document.getElementById('gf-c-add').onclick = () => openContactOverlay();
+    box.querySelectorAll('[data-eg]').forEach(el=>el.onclick=()=>openGiftOverlay(el.dataset.eg));
+    box.querySelectorAll('[data-dg]').forEach(b=>b.onclick=()=>{ state.gifts=state.gifts.filter(x=>x.id!==b.dataset.dg); saveState(); renderArchGifts(box); });
+    box.querySelectorAll('[data-ec]').forEach(el=>el.onclick=()=>openContactOverlay(el.dataset.ec));
+    box.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{ state.contacts=state.contacts.filter(x=>x.id!==b.dataset.dc); saveState(); renderArchGifts(box); });
+  }
+
+  /* 档案6：待办与缴费（含“常用 / 在白交”价值标定与想买冷静清单） */
+  function renderArchTodosBills(box) {
+    const activeT = state.todos.filter(t=>!t.done), ruleLabel = { daily:'每天顺延', weekend:'仅周末出现', date:'指定日期' };
+    box.innerHTML = `
+      <div class="sec-head">
+        <h3 class="sec-title">待办与顺延雷达 (${activeT.length})</h3>
+        <button class="btn primary" id="tb-add-t">+ 待办</button>
+      </div>
+      <div class="card">
+        ${activeT.length ? activeT.map(t => `
+          <div class="list-row">
+            <button class="gn-check" style="margin-top:2px;" data-tt="${t.id}"></button>
+            <div class="lr-main" data-te="${t.id}" style="cursor:pointer;">
+              <div class="lr-title">${t.urgent?'<span style="color:var(--danger);font-weight:700;">[必须] </span>':''}${escHtml(t.text)}</div>
+              <div class="lr-sub">${ruleLabel[t.rule]||'每天顺延'}${t.targetDate?' · '+t.targetDate:''}</div>
+            </div>
+            <button class="ds-del" data-td="${t.id}">${ICONS.x}</button>
+          </div>
+        `).join('') : '<div class="lr-sub">暂无未完待办。</div>'}
+      </div>
+
+      <div class="sec-head">
+        <h3 class="sec-title">固定缴费与会员订阅 (${state.bills.length})</h3>
+        <button class="btn soft" id="tb-add-b">+ 缴费</button>
+      </div>
+      <div class="card">
+        ${state.bills.length ? state.bills.map(b => {
+          const vt = b.valueTag || '常用';
+          const vStyle = vt==='白交' ? 'danger' : (vt==='常用' ? 'ok' : '');
+          return `
+            <div class="list-row">
+              <div class="lr-main" data-be="${b.id}" style="cursor:pointer;">
+                <div class="lr-title">${escHtml(b.name)} · ¥${escHtml(b.amount||'0')}</div>
+                <div class="lr-sub">上次：${b.lastPaidDate||'-'} · 下次：${b.nextDueDate||'未设'}</div>
+              </div>
+              <button class="btn ${vStyle}" style="height:28px;font-size:12px;" data-bval="${b.id}" title="点按切换：常用 / 在白交">${vt}</button>
+              <button class="btn" style="height:28px;font-size:12px;" data-br="${b.id}">续缴</button>
+              <button class="ds-del" data-bd="${b.id}">${ICONS.x}</button>
+            </div>
+          `;
+        }).join('') : '<div class="lr-sub">电费、话费、会员订阅记在这里，点右侧标签可标出哪些会员其实「在白交」。</div>'}
+      </div>
+
+      <div class="sec-head">
+        <h3 class="sec-title">想买冷静清单</h3>
+        <button class="btn soft" id="tb-add-w">+ 想买</button>
+      </div>
+      <div class="card">
+        ${state.wishes.length ? [...state.wishes].reverse().map(w => `
+          <div class="list-row">
+            <button class="gn-check" style="margin-top:2px;${w.bought?'background:var(--accent);border-color:var(--accent);color:#fff':''}" data-wt="${w.id}">${w.bought?ICONS.check:''}</button>
+            <div class="lr-main">
+              <div class="lr-title">${escHtml(w.name)} ${w.price?'¥'+w.price:''} ${w.bought?'(已买)':'(冷静中)'}</div>
+              <div class="lr-sub">${w.date} · ${w.kind||'其他'} ${w.altNote?'· 家里替代：'+escHtml(w.altNote):''}</div>
+            </div>
+            <button class="ds-del" data-wd="${w.id}">${ICONS.x}</button>
+          </div>
+        `).join('') : '<div class="lr-sub">想买的东西先丢进来冷静，顺手记一句《家里有什么》里能顶替的东西。</div>'}
+      </div>
+    `;
+    document.getElementById('tb-add-t').onclick = () => openTodoOverlay();
+    box.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{ const t=state.todos.find(x=>x.id===b.dataset.tt); if(t){t.done=true;t.doneDate=todayStr();saveState();renderArchTodosBills(box);} });
+    box.querySelectorAll('[data-te]').forEach(el=>el.onclick=()=>openTodoOverlay(el.dataset.te));
+    box.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ state.todos=state.todos.filter(x=>x.id!==b.dataset.td); saveState(); renderArchTodosBills(box); });
+
+    document.getElementById('tb-add-b').onclick = () => openBillOverlay();
+    box.querySelectorAll('[data-be]').forEach(el=>el.onclick=()=>openBillOverlay(el.dataset.be));
+    box.querySelectorAll('[data-bval]').forEach(b=>b.onclick=()=>{
+      const bl = state.bills.find(x=>x.id===b.dataset.bval); if(!bl)return;
+      const ord = ['常用','白交','待定'];
+      bl.valueTag = ord[(ord.indexOf(bl.valueTag||'常用')+1)%ord.length];
+      saveState(); renderArchTodosBills(box);
+    });
+    box.querySelectorAll('[data-br]').forEach(b=>b.onclick=()=>{
+      const bl=state.bills.find(x=>x.id===b.dataset.br);
+      if(bl){ bl.lastPaidDate=todayStr(); if(bl.cycleDays) bl.nextDueDate=addDays(todayStr(),Number(bl.cycleDays)); saveState(); toast('已顺延到下一周期'); renderArchTodosBills(box); }
+    });
+    box.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>{ state.bills=state.bills.filter(x=>x.id!==b.dataset.bd); saveState(); renderArchTodosBills(box); });
+
+    document.getElementById('tb-add-w').onclick = () => openWishOverlay();
+    box.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{ const w=state.wishes.find(x=>x.id===b.dataset.wt); if(w){w.bought=!w.bought;saveState();renderArchTodosBills(box);} });
+    box.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ state.wishes=state.wishes.filter(x=>x.id!==b.dataset.wd); saveState(); renderArchTodosBills(box); });
+  }
+
+  /* 档案7：生活事件流水 */
+  function renderArchEvents(box) {
+    const q = (window._evQ||'').trim().toLowerCase(), list = [];
+    Object.keys(state.days).sort().reverse().forEach(ds => {
+      (state.days[ds].items||[]).forEach(it => {
+        if (it.category==='diet'||it.category==='event'||it.category==='other'||it.category==='bill') {
+          const s = `${ds} ${it.title||''} ${it.summary||''}`.toLowerCase();
+          if (!q || s.includes(q)) list.push({ date:ds, ...it });
+        }
+      });
+    });
+    box.innerHTML = `
+      <div class="fg"><input class="fi" id="ev-q" placeholder="搜索吃过啥、做过啥（如：煎饼果子、烧水）…" value="${escHtml(window._evQ||'')}"></div>
+      <div class="card">
+        ${list.length ? list.slice(0,60).map(ev => `
+          <div class="list-row" data-jd="${ev.date}" style="cursor:pointer;">
+            <div class="lr-main">
+              <div class="lr-title">${ev.date} · ${escHtml(ev.title||'记录')}</div>
+              <div class="lr-sub">${escHtml([ev.timeSlot, ev.summary].filter(Boolean).join(' · '))}</div>
+            </div>
+            <span class="ds-tag">${ev.category==='diet'?'饮食':(ev.category==='bill'?'消费':'日常')}</span>
+          </div>
+        `).join('') : '<div class="lr-sub">日常随手记的饮食和杂事，整理后都收在这里供检索或让 AI 整体分析。</div>'}
+      </div>
+    `;
+    document.getElementById('ev-q').oninput = e => { window._evQ=e.target.value; renderArchEvents(box); };
+    box.querySelectorAll('[data-jd]').forEach(el=>el.onclick=()=>navigate('day',{date:el.dataset.jd}));
+  }
+
+  /* ==================== 全屏覆盖页与表单 ==================== */
+  function openOverlay(title, actHtml, bodyHtml, onMount) {
+    document.getElementById('ov-title').textContent = title;
+    document.getElementById('ov-act').innerHTML = actHtml || '';
+    document.getElementById('ov-body').innerHTML = bodyHtml;
+    document.getElementById('overlay').classList.add('open');
+    if (onMount) onMount(document.getElementById('ov-body'));
+  }
+  function closeOverlay() { document.getElementById('overlay').classList.remove('open'); }
+  document.getElementById('ov-close').onclick = closeOverlay;
+
+  /* 天气与穿衣（历史穿衣词条一键点选 + 同温穿搭参考） */
+  function openWeatherSheet(ds) {
+    const d = ensureDay(ds);
+    const w = d.weather || { tempMin:'', tempMax:'', sunTag:'', outfit:'', outfitItems:[], feel:'' };
+    const initOutfitStr = w.outfitItems?.length ? w.outfitItems.join('，') : (w.outfit || '');
+    const historyTokens = getAllClothingTokens().slice(0, 18);
+
+    const buildRef = (tMin, tMax) => {
+      const t = (tMin!==''&&tMax!=='') ? (Number(tMin)+Number(tMax))/2 : Number(tMax!==''?tMax:tMin);
+      if (isNaN(t)) return '';
+      const hits = [];
+      Object.keys(state.days).sort().reverse().forEach(k => {
+        if (k === ds) return;
+        const hw = state.days[k].weather;
+        const oTxt = hw ? (hw.outfitItems?.length ? hw.outfitItems.join('+') : hw.outfit) : '';
+        if (!hw || !oTxt) return;
+        const ht = (hw.tempMin!==''&&hw.tempMax!=='') ? (Number(hw.tempMin)+Number(hw.tempMax))/2 : Number(hw.tempMax!==''?hw.tempMax:hw.tempMin);
+        if (!isNaN(ht) && Math.abs(ht - t) <= 4) hits.push({ date:k, hw, oTxt });
+      });
+      if (!hits.length) return '';
+      return `
+        <div class="card" style="background:var(--accent-soft);margin-top:8px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--accent-ink);margin-bottom:6px;">往年相近温度（±4℃）穿搭参考：</div>
+          ${hits.slice(0,4).map(h=>`<div class="lr-sub" style="margin-bottom:4px;">· ${h.date} (${h.hw.tempMin??'?'}~${h.hw.tempMax??'?'}℃ ${h.hw.sunTag||''})：<b>${escHtml(h.oTxt)}</b> [${escHtml(h.hw.feel||'未标')}]</div>`).join('')}
+        </div>
+      `;
+    };
+
+    openOverlay(`${ds} 天气与穿衣`, `<button class="btn primary" id="ov-ws">保存</button>`, `
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">最低温 (℃)</label><input class="fi" type="number" id="w-min" value="${escHtml(w.tempMin)}"></div>
+        <div style="flex:1;"><label class="fl">最高温 (℃)</label><input class="fi" type="number" id="w-max" value="${escHtml(w.tempMax)}"></div>
+      </div>
+      <div class="fg">
+        <label class="fl">阳光与体感环境</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['有大太阳','多云温和','阴冷','刮风','下雨/雪'].map(s=>`<button class="btn ${w.sunTag===s?'primary':''}" data-ws="${s}">${s}</button>`).join('')}
+        </div>
+      </div>
+      <div id="w-ref-box">${buildRef(w.tempMin, w.tempMax)}</div>
+      <div class="fg" style="margin-top:12px;">
+        <label class="fl">今天穿了哪些单品（用逗号隔开，或直接点下面历史穿过的词条拼入）</label>
+        <input class="fi" id="w-out" value="${escHtml(initOutfitStr)}" placeholder="如：白加绒卫衣，黑直筒裤，长款黑羽绒">
+        ${historyTokens.length ? `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+            ${historyTokens.map(tk=>`<button class="btn soft" style="height:27px;font-size:12px;" data-otk="${escHtml(tk)}">+ ${escHtml(tk)}</button>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+      <div class="fg">
+        <label class="fl">穿衣冷暖反馈</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['刚好','穿冷了','有点热'].map(f=>`<button class="btn ${w.feel===f?'primary':''}" data-wf="${f}">${f}</button>`).join('')}
+        </div>
+      </div>
+    `, body => {
+      let curSun=w.sunTag||'', curFeel=w.feel||'';
+      const refreshRef = () => { document.getElementById('w-ref-box').innerHTML = buildRef(document.getElementById('w-min').value, document.getElementById('w-max').value); };
+      document.getElementById('w-min').oninput = refreshRef;
+      document.getElementById('w-max').oninput = refreshRef;
+      body.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>{ curSun=curSun===b.dataset.ws?'':b.dataset.ws; body.querySelectorAll('[data-ws]').forEach(x=>x.classList.toggle('primary',x.dataset.ws===curSun)); });
+      body.querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{ curFeel=curFeel===b.dataset.wf?'':b.dataset.wf; body.querySelectorAll('[data-wf]').forEach(x=>x.classList.toggle('primary',x.dataset.wf===curFeel)); });
+      body.querySelectorAll('[data-otk]').forEach(b=>b.onclick=()=>{
+        const inp=document.getElementById('w-out'), cur=splitClothingItems(inp.value);
+        if (!cur.includes(b.dataset.otk)) cur.push(b.dataset.otk);
+        inp.value = cur.join('，');
+      });
+      document.getElementById('ov-ws').onclick = () => {
+        const items = splitClothingItems(document.getElementById('w-out').value);
+        d.weather = {
+          tempMin: document.getElementById('w-min').value, tempMax: document.getElementById('w-max').value,
+          sunTag: curSun, outfit: items.join(' + '), outfitItems: items, feel: curFeel
+        };
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openQuickAddSheet(ds) {
+    openOverlay(`快捷记入（${ds}）`, '', `
+      <div class="card">
+        <div class="list-row" id="qa-met" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">身体与节律指标</div><div class="lr-sub">排便、睡眠、玩手机时长等，支持周月年折线对比</div></div><span>›</span></div>
+        <div class="list-row" id="qa-sym" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">症状与用药（支持附照片）</div><div class="lr-sub">记录部位、时段、红点照片，看病直接展示</div></div><span>›</span></div>
+        <div class="list-row" id="qa-per" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">生理期记录</div><div class="lr-sub">开始/结束日与痛经程度</div></div><span>›</span></div>
+        <div class="list-row" id="qa-cons" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">日用空瓶 / 物品消耗</div><div class="lr-sub">洗发水、沐浴露等空瓶，测算一年消耗量</div></div><span>›</span></div>
+        <div class="list-row" id="qa-trip" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">新建 / 关联出行清单</div><div class="lr-sub">支持填起止日期，旅途每天页底都能直接点开核对</div></div><span>›</span></div>
+        <div class="list-row" id="qa-gift" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">人情往来（随礼 / 收礼）</div><div class="lr-sub">按人头算差额，支持上传转账截图</div></div><span>›</span></div>
+        <div class="list-row" id="qa-todo" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">顺延待办 / 仅周末 / 必须急事</div><div class="lr-sub">可设周一到五隐藏、周末自动浮出</div></div><span>›</span></div>
+        <div class="list-row" id="qa-bill" style="cursor:pointer;"><div class="lr-main"><div class="lr-title">固定缴费与会员订阅</div><div class="lr-sub">到期自动推送到今天顶部提醒</div></div><span>›</span></div>
+      </div>
+    `, () => {
+      document.getElementById('qa-met').onclick = () => openMetricOverlay(ds);
+      document.getElementById('qa-sym').onclick = () => openSymptomOverlay(ds);
+      document.getElementById('qa-per').onclick = () => openPeriodOverlay(null, ds);
+      document.getElementById('qa-cons').onclick = () => openConsumableOverlay(null, ds);
+      document.getElementById('qa-trip').onclick = () => openNewTripModal(ds);
+      document.getElementById('qa-gift').onclick = () => openGiftOverlay(null, ds);
+      document.getElementById('qa-todo').onclick = () => openTodoOverlay(null, ds);
+      document.getElementById('qa-bill').onclick = () => openBillOverlay();
+    });
+  }
+
+  function openConsumableOverlay(id, defD) {
+    const c = id ? state.consumables.find(x=>x.id===id) : { id:null, date:defD||todayStr(), name:'', qty:1, unit:'瓶', note:'' };
+    openOverlay('记空瓶与日用消耗', `<button class="btn primary" id="oc2-s">保存</button>`, `
+      <div class="fg"><label class="fl">物品名称（如：洗发水、沐浴露、抽纸）</label><input class="fi" id="oc2-n" value="${escHtml(c.name)}"></div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">数量</label><input class="fi" type="number" step="0.5" id="oc2-q" value="${escHtml(c.qty)}"></div>
+        <div style="flex:1;"><label class="fl">单位</label><input class="fi" id="oc2-u" value="${escHtml(c.unit)}" placeholder="瓶 / 提 / 支"></div>
+      </div>
+      <div class="fg"><label class="fl">日期</label><input class="fi" type="date" id="oc2-d" value="${c.date}"></div>
+      <div class="fg"><label class="fl">备注</label><input class="fi" id="oc2-nt" value="${escHtml(c.note)}"></div>
+    `, () => {
+      document.getElementById('oc2-s').onclick = () => {
+        const name = document.getElementById('oc2-n').value.trim(); if (!name) return toast('请填名称');
+        const obj = { id:c.id||uid(), date:document.getElementById('oc2-d').value||todayStr(), name, qty:Number(document.getElementById('oc2-q').value)||1, unit:document.getElementById('oc2-u').value.trim()||'瓶', note:document.getElementById('oc2-nt').value.trim() };
+        if (c.id) Object.assign(c, obj); else state.consumables.push(obj);
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openMetricOverlay(ds) {
+    openOverlay('记体征指标', `<button class="btn primary" id="om-save">保存</button>`, `
+      <div class="fg">
+        <label class="fl">快捷选指标</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          ${['排便','睡眠','玩手机','喝水'].map(n=>`<button class="btn" data-qm="${n}">${n}</button>`).join('')}
+        </div>
+        <input class="fi" id="om-name" placeholder="或自拟指标名">
+      </div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">数值</label><input class="fi" type="number" step="0.1" id="om-val" placeholder="如：2 / 6.5"></div>
+        <div style="flex:1;"><label class="fl">单位</label><input class="fi" id="om-unit" placeholder="次 / 小时 / ml"></div>
+      </div>
+      <div class="fg"><label class="fl">时间段</label><div style="display:flex;gap:6px;flex-wrap:wrap;">${['清晨','上午','下午','晚上','睡前'].map(s=>`<button class="btn" data-ms="${s}">${s}</button>`).join('')}</div></div>
+      <div class="fg"><label class="fl">感受与详情</label><input class="fi" id="om-feel" placeholder="如：10分钟 顺畅 / 浅眠易醒"></div>
+      <div class="fg"><label class="fl">日期</label><input class="fi" type="date" id="om-date" value="${ds}"></div>
+    `, body => {
+      let curSlot=''; const uMap={'排便':'次','睡眠':'小时','玩手机':'小时','喝水':'ml'};
+      body.querySelectorAll('[data-qm]').forEach(b=>b.onclick=()=>{ document.getElementById('om-name').value=b.dataset.qm; document.getElementById('om-unit').value=uMap[b.dataset.qm]||''; });
+      body.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{ curSlot=curSlot===b.dataset.ms?'':b.dataset.ms; body.querySelectorAll('[data-ms]').forEach(x=>x.classList.toggle('primary',x.dataset.ms===curSlot)); });
+      document.getElementById('om-save').onclick = () => {
+        const name=document.getElementById('om-name').value.trim(), val=document.getElementById('om-val').value;
+        if(!name||val==='')return toast('请填指标名称与数值');
+        ensureDay(document.getElementById('om-date').value||ds).items.push({ id:uid(), category:'health', metricName:name, metricValue:Number(val), metricUnit:document.getElementById('om-unit').value.trim(), timeSlot:curSlot, feeling:document.getElementById('om-feel').value.trim() });
+        saveState(); closeOverlay(); toast('已记入'); render();
+      };
+    });
+  }
+
+  function openSymptomOverlay(ds) {
+    let uploadedIds = [];
+    openOverlay('记症状与用药', `<button class="btn primary" id="os-save">保存</button>`, `
+      <div class="fg"><label class="fl">日期</label><input class="fi" type="date" id="os-date" value="${ds}"></div>
+      <div class="fg"><label class="fl">归类关键词（方便以后跨天合并统计）</label><input class="fi" id="os-tag" placeholder="如：腿疼、腰疼、起红点、失眠"></div>
+      <div class="fg"><label class="fl">具体表现 / 用药</label><input class="fi" id="os-title" placeholder="如：左膝内侧酸疼 / 抹炉甘石"></div>
+      <div class="fg"><label class="fl">发作时段</label><div style="display:flex;gap:6px;flex-wrap:wrap;">${['清晨','上午','下午','晚上','睡前'].map(s=>`<button class="btn" data-ss="${s}">${s}</button>`).join('')}</div></div>
+      <div class="fg"><label class="fl">详细感受</label><textarea class="fta" id="os-sum" placeholder="给去医院时给医生看…"></textarea></div>
+      <div class="fg"><label class="fl">附患处照片（正文里插的照片也会自动同步给医生页）</label><input type="file" accept="image/*" multiple id="os-imgs"><div id="os-img-prev" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div></div>
+    `, body => {
+      let curSlot='';
+      body.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>{ curSlot=curSlot===b.dataset.ss?'':b.dataset.ss; body.querySelectorAll('[data-ss]').forEach(x=>x.classList.toggle('primary',x.dataset.ss===curSlot)); });
+      document.getElementById('os-imgs').onchange = async e => {
+        for (const f of Array.from(e.target.files||[])) { const id=await saveImageBlob(f); uploadedIds.push(id); const u=await getImageUrl(id); document.getElementById('os-img-prev').insertAdjacentHTML('beforeend',`<img src="${u}" style="height:70px;border-radius:8px;">`); }
+      };
+      document.getElementById('os-save').onclick = () => {
+        const tag=document.getElementById('os-tag').value.trim(), title=document.getElementById('os-title').value.trim()||tag;
+        if(!title)return toast('请填症状或关键词');
+        ensureDay(document.getElementById('os-date').value||ds).items.push({ id:uid(), category:'health', symptomTag:tag||title, title, timeSlot:curSlot, summary:document.getElementById('os-sum').value.trim(), imgIds:uploadedIds });
+        saveState(); closeOverlay(); toast('已记入健康档案'); render();
+      };
+    });
+  }
+
+  function openDayItemOverlay(ds, itemId) {
+    const d=ensureDay(ds), it=d.items.find(x=>x.id===itemId); if(!it)return;
+    openOverlay('修改档案条', `<button class="btn primary" id="odi-save">保存</button>`, `
+      <div class="fg"><label class="fl">归类</label>
+        <select class="fs" id="odi-cat">${[['health','健康'],['diet','饮食'],['bill','消费'],['event','事件'],['other','日常']].map(([k,n])=>`<option value="${k}" ${it.category===k?'selected':''}>${n}</option>`).join('')}</select>
+      </div>
+      ${it.metricName ? `
+        <div class="fg"><label class="fl">指标名称</label><input class="fi" id="odi-mn" value="${escHtml(it.metricName)}"></div>
+        <div style="display:flex;gap:10px;" class="fg">
+          <div style="flex:1;"><label class="fl">数值</label><input class="fi" type="number" step="0.1" id="odi-mv" value="${escHtml(it.metricValue)}"></div>
+          <div style="flex:1;"><label class="fl">单位</label><input class="fi" id="odi-mu" value="${escHtml(it.metricUnit||'')}"></div>
+        </div>
+        <div class="fg"><label class="fl">时段</label><input class="fi" id="odi-ts" value="${escHtml(it.timeSlot||'')}"></div>
+        <div class="fg"><label class="fl">感受</label><input class="fi" id="odi-fl" value="${escHtml(it.feeling||'')}"></div>
+      ` : `
+        <div class="fg"><label class="fl">症状归纳词</label><input class="fi" id="odi-st" value="${escHtml(it.symptomTag||'')}"></div>
+        <div class="fg"><label class="fl">标题</label><input class="fi" id="odi-tt" value="${escHtml(it.title||'')}"></div>
+        <div class="fg"><label class="fl">时段</label><input class="fi" id="odi-ts" value="${escHtml(it.timeSlot||'')}"></div>
+        <div class="fg"><label class="fl">详情</label><textarea class="fta" id="odi-sm">${escHtml(it.summary||'')}</textarea></div>
+      `}
+    `, () => {
+      document.getElementById('odi-save').onclick = () => {
+        it.category=document.getElementById('odi-cat').value; it.timeSlot=document.getElementById('odi-ts').value.trim();
+        if(it.metricName){ it.metricName=document.getElementById('odi-mn').value.trim(); it.metricValue=Number(document.getElementById('odi-mv').value); it.metricUnit=document.getElementById('odi-mu').value.trim(); it.feeling=document.getElementById('odi-fl').value.trim(); }
+        else{ it.symptomTag=document.getElementById('odi-st').value.trim(); it.title=document.getElementById('odi-tt').value.trim(); it.summary=document.getElementById('odi-sm').value.trim(); }
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  /* 医生看病页（自动合并抓取当日正文图片 + 症状附图） */
+  function openDoctorOverlay(defaultTag = '') {
+    openOverlay('医生看病汇总页', `<button class="btn soft" id="doc-cp">复制文字</button>`, `
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">开始日期</label><input class="fi" type="date" id="doc-f" value="${addDays(todayStr(),-90)}"></div>
+        <div style="flex:1;"><label class="fl">结束日期</label><input class="fi" type="date" id="doc-t" value="${todayStr()}"></div>
+      </div>
+      <div class="fg"><label class="fl">按症状过滤（留空显示全部健康记录）</label><input class="fi" id="doc-tag" value="${escHtml(defaultTag)}" placeholder="如：腿疼 / 起红点"></div>
+      <div id="doc-timeline"></div>
+    `, () => {
+      const draw = async () => {
+        const f=document.getElementById('doc-f').value, t=document.getElementById('doc-t').value, kw=document.getElementById('doc-tag').value.trim().toLowerCase();
+        const box = document.getElementById('doc-timeline'), rows = [];
+        Object.keys(state.days).sort().reverse().forEach(ds => {
+          if ((f&&ds<f)||(t&&ds>t)) return;
+          const d = state.days[ds], items = (d.items||[]).filter(x=>x.category==='health');
+          const matched = items.filter(it => !kw || `${it.symptomTag||''} ${it.title||''} ${it.metricName||''} ${it.summary||''}`.toLowerCase().includes(kw));
+          if (matched.length) {
+            const bodyImgs = extractImageIdsFromHtml(d.html);
+            const itemImgs = matched.flatMap(m=>m.imgIds||[]);
+            const allImgs = Array.from(new Set([...itemImgs, ...bodyImgs]));
+            rows.push({ ds, matched, allImgs });
+          }
+        });
+        if (!rows.length) { box.innerHTML = `<div class="card"><div class="lr-sub">该条件下暂无记录。</div></div>`; return; }
+        box.innerHTML = rows.map(r => `
+          <div class="card">
+            <div style="font-weight:700;color:var(--accent-ink);margin-bottom:6px;">${r.ds}</div>
+            ${r.matched.map(m => `
+              <div style="margin-bottom:8px;">
+                <div style="font-weight:500;">${escHtml(m.metricName?`${m.metricName}: ${m.metricValue}${m.metricUnit||''}`:(m.title||m.symptomTag))} ${m.timeSlot?`· ${escHtml(m.timeSlot)}`:''}</div>
+                ${m.summary||m.feeling?`<div class="lr-sub">${escHtml(m.summary||m.feeling)}</div>`:''}
+              </div>
+            `).join('')}
+            ${r.allImgs.length?`<div class="doc-imgs" data-ids="${r.allImgs.join(',')}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>`:''}
+          </div>
+        `).join('');
+        for (const el of box.querySelectorAll('.doc-imgs')) {
+          for (const id of el.dataset.ids.split(',')) {
+            const u = await getImageUrl(id);
+            if (u) el.insertAdjacentHTML('beforeend', `<img src="${u}" style="height:105px;border-radius:8px;cursor:zoom-in;" onclick="window.open('${u}')">`);
+          }
+        }
+      };
+      document.getElementById('doc-f').onchange=draw; document.getElementById('doc-t').onchange=draw; document.getElementById('doc-tag').oninput=draw;
+      document.getElementById('doc-cp').onclick=()=>navigator.clipboard?.writeText(document.getElementById('doc-timeline').innerText).then(()=>toast('已复制'));
+      draw();
+    });
+  }
+
+  /* 出行清单（支持起止日期范围） */
+  function openNewTripModal(defaultDate) {
+    const stats = new Map();
+    state.trips.forEach(tr=>tr.items.forEach(it=>{ if(it.status==='用上了') stats.set(it.name,(stats.get(it.name)||0)+1); }));
+    const suggested = Array.from(stats.entries()).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+
+    openModal({
+      title: '新建出行清单',
+      bodyHtml: `
+        <div class="fg"><label class="fl">出行名称</label><input class="fi" id="nt-title" placeholder="例如：青岛3日游"></div>
+        <div style="display:flex;gap:10px;" class="fg">
+          <div style="flex:1;"><label class="fl">出发日期</label><input class="fi" type="date" id="nt-date" value="${defaultDate}"></div>
+          <div style="flex:1;"><label class="fl">返程日期</label><input class="fi" type="date" id="nt-end" value="${addDays(defaultDate,2)}"></div>
+        </div>
+        ${suggested.length?`<div class="fg"><label class="fl">一键加入历次高实用必带：</label><div style="display:flex;gap:6px;flex-wrap:wrap;">${suggested.map(s=>`<button class="btn soft" data-ns="${escHtml(s)}">+ ${escHtml(s)}</button>`).join('')}</div></div>`:''}
+        <div class="fg"><label class="fl">准备带的物品（换行或逗号隔开）</label><textarea class="fta" id="nt-items" placeholder="充电宝、折叠水壶、防晒霜、创可贴…"></textarea></div>
+      `,
+      onMount: card => {
+        card.querySelectorAll('[data-ns]').forEach(b=>b.onclick=()=>{
+          const ta=document.getElementById('nt-items'), cur=ta.value.trim();
+          ta.value = cur ? cur+'\n'+b.dataset.ns : b.dataset.ns;
+          b.disabled=true; b.style.opacity='0.4';
+        });
+      },
+      onOk: () => {
+        const title = document.getElementById('nt-title').value.trim(); if (!title) { toast('请填名称'); return false; }
+        const start = document.getElementById('nt-date').value || defaultDate;
+        const end = document.getElementById('nt-end').value || start;
+        const items = document.getElementById('nt-items').value.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean).map(name=>({id:uid(),name,status:'待核验'}));
+        const tr = { id:uid(), title, date:start, endDate: end < start ? start : end, items };
+        state.trips.push(tr); saveState(); openTripDetail(tr.id);
+      }
+    });
+  }
+
+  function openTripDetail(tripId) {
+    const tr = state.trips.find(x=>x.id===tripId); if(!tr)return;
+    const renderBody = body => {
+      body.innerHTML = `
+        <div class="sec-head">
+          <div>
+            <h3 class="sec-title">${escHtml(tr.title)}</h3>
+            <div class="lr-sub">${tr.date}${tr.endDate&&tr.endDate!==tr.date?' ~ '+tr.endDate:''} · 回来后点选是否用到</div>
+          </div>
+          <button class="btn primary" id="td-add-item">+ 添物品</button>
+        </div>
+        <div class="card">
+          ${tr.items.length ? tr.items.map(it => `
+            <div class="list-row">
+              <div class="lr-main">
+                <div class="lr-title">${escHtml(it.name)}</div>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  ${['待核验','用上了','没用到'].map(st=>{
+                    const cls = it.status===st ? (st==='用上了'?'primary':(st==='没用到'?'danger':'soft')) : '';
+                    return `<button class="btn ${cls}" style="height:26px;font-size:12px;" data-ts="${it.id}|${st}">${st}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+              <button class="ds-del" data-tdel="${it.id}">${ICONS.x}</button>
+            </div>
+          `).join('') : '<div class="lr-sub">还没有加物品。</div>'}
+        </div>
+      `;
+      document.getElementById('td-add-item').onclick = () => openModal({
+        title:'添加出行物品', bodyHtml:`<textarea class="fta" id="m-ti-ta" placeholder="输入物品名（多个用换行或逗号隔开）"></textarea>`,
+        onMount:()=>document.getElementById('m-ti-ta').focus(),
+        onOk:()=>{ const arr=document.getElementById('m-ti-ta').value.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean); if(!arr.length)return false; arr.forEach(n=>tr.items.push({id:uid(),name:n,status:'待核验'})); saveState(); renderBody(body); }
+      });
+      body.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{ const [iid,st]=b.dataset.ts.split('|'); const it=tr.items.find(x=>x.id===iid); if(it){it.status=st;saveState();renderBody(body);} });
+      body.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{ tr.items=tr.items.filter(x=>x.id!==b.dataset.tdel); saveState(); renderBody(body); });
+    };
+    openOverlay('出行物品核对', '', '', renderBody);
+  }
+
+  function openPeriodOverlay(id, defD) {
+    const p = id ? state.periods.find(x=>x.id===id) : { id:null, startDate:defD||todayStr(), endDate:'', pain:'无', note:'' };
+    openOverlay('生理期记录', `<button class="btn primary" id="op-s">保存</button>`, `
+      <div class="fg"><label class="fl">开始日期</label><input class="fi" type="date" id="op-st" value="${p.startDate}"></div>
+      <div class="fg"><label class="fl">结束日期（没结束可留空）</label><input class="fi" type="date" id="op-ed" value="${p.endDate||''}"></div>
+      <div class="fg"><label class="fl">痛经程度</label><select class="fs" id="op-pa">${['无','轻微','中度','剧烈'].map(v=>`<option value="${v}" ${p.pain===v?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="fg"><label class="fl">备注</label><input class="fi" id="op-nt" value="${escHtml(p.note||'')}"></div>
+    `, () => {
+      document.getElementById('op-s').onclick = () => {
+        const obj = { id:p.id||uid(), startDate:document.getElementById('op-st').value||todayStr(), endDate:document.getElementById('op-ed').value, pain:document.getElementById('op-pa').value, note:document.getElementById('op-nt').value.trim() };
+        if(p.id) Object.assign(p,obj); else state.periods.push(obj);
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openGiftOverlay(id, defD) {
+    const g = id ? state.gifts.find(x=>x.id===id) : { id:null, date:defD||todayStr(), contactName:'', direction:'收', event:'', amount:'', method:'转账', imgId:'', note:'' };
+    openOverlay('人情往来', `<button class="btn primary" id="og-s">保存</button>`, `
+      <div class="fg"><label class="fl">对方姓名</label><input class="fi" id="og-nm" value="${escHtml(g.contactName)}"></div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">收/送</label><select class="fs" id="og-dr"><option value="收" ${g.direction==='收'?'selected':''}>别人送我</option><option value="送" ${g.direction==='送'?'selected':''}>我送别人</option></select></div>
+        <div style="flex:1;"><label class="fl">方式</label><select class="fs" id="og-mt"><option value="转账" ${g.method==='转账'?'selected':''}>转账</option><option value="红包" ${g.method==='红包'?'selected':''}>红包</option><option value="实物" ${g.method==='实物'?'selected':''}>实物</option></select></div>
+      </div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">事由</label><input class="fi" id="og-ev" value="${escHtml(g.event)}" placeholder="结婚/生日/满月"></div>
+        <div style="flex:1;"><label class="fl">金额</label><input class="fi" type="number" id="og-am" value="${escHtml(g.amount)}"></div>
+      </div>
+      <div class="fg"><label class="fl">日期</label><input class="fi" type="date" id="og-dt" value="${g.date}"></div>
+      <div class="fg"><label class="fl">备注</label><input class="fi" id="og-nt" value="${escHtml(g.note)}"></div>
+      <div class="fg"><label class="fl">凭证截图</label><input type="file" accept="image/*" id="og-fl"><div id="og-pv" style="margin-top:8px;"></div></div>
+    `, async () => {
+      let curImg = g.imgId||'';
+      const show = async () => { if(!curImg)return; const u=await getImageUrl(curImg); if(u)document.getElementById('og-pv').innerHTML=`<img src="${u}" style="max-height:150px;border-radius:8px;">`; };
+      show();
+      document.getElementById('og-fl').onchange = async e => { const f=e.target.files?.[0]; if(f){curImg=await saveImageBlob(f);show();} };
+      document.getElementById('og-s').onclick = () => {
+        const name=document.getElementById('og-nm').value.trim(); if(!name)return toast('请填姓名');
+        const obj = { id:g.id||uid(), date:document.getElementById('og-dt').value||todayStr(), contactName:name, direction:document.getElementById('og-dr').value, event:document.getElementById('og-ev').value.trim()||'往来', amount:document.getElementById('og-am').value, method:document.getElementById('og-mt').value, imgId:curImg, note:document.getElementById('og-nt').value.trim() };
+        if(g.id)Object.assign(g,obj); else state.gifts.push(obj);
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openContactOverlay(id) {
+    const c = id ? state.contacts.find(x=>x.id===id) : { id:null, name:'', relation:'', birthday:'', note:'' };
+    openOverlay('亲友生日档案', `<button class="btn primary" id="oc-s">保存</button>`, `
+      <div class="fg"><label class="fl">姓名</label><input class="fi" id="oc-nm" value="${escHtml(c.name)}"></div>
+      <div class="fg"><label class="fl">关系</label><input class="fi" id="oc-rl" value="${escHtml(c.relation)}"></div>
+      <div class="fg"><label class="fl">生日（MM-DD 或 YYYY-MM-DD）</label><input class="fi" id="oc-bd" value="${escHtml(c.birthday)}" placeholder="09-18"></div>
+      <div class="fg"><label class="fl">备注</label><input class="fi" id="oc-nt" value="${escHtml(c.note)}"></div>
+    `, () => {
+      document.getElementById('oc-s').onclick = () => {
+        const name=document.getElementById('oc-nm').value.trim(); if(!name)return toast('请填姓名');
+        const obj = { id:c.id||uid(), name, relation:document.getElementById('oc-rl').value.trim(), birthday:document.getElementById('oc-bd').value.trim(), note:document.getElementById('oc-nt').value.trim() };
+        if(c.id)Object.assign(c,obj); else state.contacts.push(obj);
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openTodoOverlay(id, defD) {
+    const t = id ? state.todos.find(x=>x.id===id) : { id:null, text:'', rule:'daily', targetDate:defD||todayStr(), urgent:false, done:false };
+    openOverlay('待办与提醒规则', `<button class="btn primary" id="ot-s">保存</button>`, `
+      <div class="fg"><label class="fl">待办内容</label><input class="fi" id="ot-tx" value="${escHtml(t.text)}"></div>
+      <div class="fg"><label class="fl">出现规则</label>
+        <select class="fs" id="ot-rl">
+          <option value="daily" ${t.rule==='daily'?'selected':''}>每天顺延（没做完明天继续置顶）</option>
+          <option value="weekend" ${t.rule==='weekend'?'selected':''}>仅周六、周日出现（工作日不烦你）</option>
+          <option value="date" ${t.rule==='date'?'selected':''}>指定日期</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">指定日期</label><input class="fi" type="date" id="ot-dt" value="${t.targetDate||todayStr()}"></div>
+      <div class="fg"><label style="display:flex;align-items:center;gap:8px;font-size:14px;"><input type="checkbox" id="ot-ug" ${t.urgent?'checked':''}> 标为【必须/急事】</label></div>
+    `, () => {
+      document.getElementById('ot-s').onclick = () => {
+        const text=document.getElementById('ot-tx').value.trim(); if(!text)return toast('请填内容');
+        const obj = { id:t.id||uid(), text, rule:document.getElementById('ot-rl').value, targetDate:document.getElementById('ot-dt').value, urgent:document.getElementById('ot-ug').checked, done:t.done||false, doneDate:t.doneDate||'', createdDate:t.createdDate||todayStr() };
+        if(t.id)Object.assign(t,obj); else state.todos.push(obj);
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openBillOverlay(id) {
+    const b = id ? state.bills.find(x=>x.id===id) : { id:null, name:'', amount:'', cycleDays:30, lastPaidDate:todayStr(), nextDueDate:addDays(todayStr(),30), valueTag:'常用', note:'' };
+    openOverlay('固定缴费与订阅', `<button class="btn primary" id="ob-s">保存</button>`, `
+      <div class="fg"><label class="fl">项目名</label><input class="fi" id="ob-nm" value="${escHtml(b.name)}" placeholder="电费 / 视频会员"></div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">金额</label><input class="fi" type="number" id="ob-am" value="${escHtml(b.amount)}"></div>
+        <div style="flex:1;"><label class="fl">周期(天)</label><input class="fi" type="number" id="ob-cy" value="${escHtml(b.cycleDays)}"></div>
+      </div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">上次缴费</label><input class="fi" type="date" id="ob-ls" value="${b.lastPaidDate}"></div>
+        <div style="flex:1;"><label class="fl">下次到期</label><input class="fi" type="date" id="ob-nx" value="${b.nextDueDate}"></div>
+      </div>
+      <div class="fg"><label class="fl">使用价值标记</label>
+        <select class="fs" id="ob-vt">
+          <option value="常用" ${(b.valueTag||'常用')==='常用'?'selected':''}>常用（刚需值得交）</option>
+          <option value="白交" ${b.valueTag==='白交'?'selected':''}>在白交（基本没用，考虑取消）</option>
+          <option value="待定" ${b.valueTag==='待定'?'selected':''}>待观察</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">备注</label><input class="fi" id="ob-nt" value="${escHtml(b.note)}"></div>
+    `, () => {
+      document.getElementById('ob-s').onclick = () => {
+        const name=document.getElementById('ob-nm').value.trim(); if(!name)return toast('请填名称');
+        const obj = { id:b.id||uid(), name, amount:document.getElementById('ob-am').value, cycleDays:Number(document.getElementById('ob-cy').value)||30, lastPaidDate:document.getElementById('ob-ls').value, nextDueDate:document.getElementById('ob-nx').value, valueTag:document.getElementById('ob-vt').value, note:document.getElementById('ob-nt').value.trim() };
+        if(b.id)Object.assign(b,obj); else state.bills.push(obj);
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  function openWishOverlay() {
+    openOverlay('想买与实买记录', `<button class="btn primary" id="ow-s">保存</button>`, `
+      <div class="fg"><label class="fl">物品名称</label><input class="fi" id="ow-nm"></div>
+      <div style="display:flex;gap:10px;" class="fg">
+        <div style="flex:1;"><label class="fl">类别</label><select class="fs" id="ow-kd"><option value="衣服">衣服</option><option value="鞋子">鞋子</option><option value="日用">日用</option><option value="其他">其他</option></select></div>
+        <div style="flex:1;"><label class="fl">价格</label><input class="fi" type="number" id="ow-pr"></div>
+      </div>
+      <div class="fg"><label class="fl">家里有没有可替代品（参考《家里有什么》）</label><input class="fi" id="ow-al" placeholder="家里暖水瓶还能顶一阵"></div>
+      <div class="fg"><label style="display:flex;align-items:center;gap:8px;font-size:14px;"><input type="checkbox" id="ow-bt"> 已经买了（否则先冷静着）</label></div>
+    `, () => {
+      document.getElementById('ow-s').onclick = () => {
+        const name=document.getElementById('ow-nm').value.trim(); if(!name)return toast('请填名称');
+        state.wishes.push({ id:uid(), name, kind:document.getElementById('ow-kd').value, price:document.getElementById('ow-pr').value, date:todayStr(), altNote:document.getElementById('ow-al').value.trim(), bought:document.getElementById('ow-bt').checked });
+        saveState(); closeOverlay(); render();
+      };
+    });
+  }
+
+  /* ==================== 设置页（层级配色 + 多字体库 + 搬家） ==================== */
+  function openSettingsOverlay() {
+    const s = state.settings;
+    const themes = [
+      { id:'indigo', name:'深海靛蓝', hex:'#3A5AFE' },
+      { id:'amber',  name:'暖调琥珀', hex:'#C86D1F' },
+      { id:'sage',   name:'鼠尾草绿', hex:'#2D7A5F' },
+      { id:'terracotta', name:'陶土豆沙', hex:'#B84C56' },
+      { id:'graphite', name:'极简墨黑', hex:'#2B2D33' }
+    ];
+    openOverlay('外观、字体与备份', '', `
+      <div class="sec-head"><h3 class="sec-title">层级主题色盘（一键协调全站层级配色）</h3></div>
+      <div class="card">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          ${themes.map(t=>`<button class="btn ${s.theme===t.id?'primary':''}" data-th="${t.id}" style="gap:7px;"><span style="width:12px;height:12px;border-radius:6px;background:${t.hex};border:1px solid rgba(255,255,255,0.5);"></span><span>${t.name}</span></button>`).join('')}
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <div style="flex:1;"><label class="fl">默认纸底</label>
+            <select class="fs" id="st-pc">${[['white','纯净白'],['mist','柔雾白'],['ivory','暖象牙'],['sky','晴空微蓝']].map(([k,n])=>`<option value="${k}" ${s.paperColor===k?'selected':''}>${n}</option>`).join('')}</select>
+          </div>
+          <div style="flex:1;"><label class="fl">默认底纹</label>
+            <select class="fs" id="st-pp">${[['dots','优雅点阵'],['lined','细横线'],['grid','极细方格'],['blank','纯白无纹']].map(([k,n])=>`<option value="${k}" ${s.paperPattern===k?'selected':''}>${n}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="fg" style="margin-top:12px;margin-bottom:0;">
+          <label class="fl">正文字号：<span id="st-fsv">${s.fontSize}</span> px</label>
+          <input type="range" min="14" max="21" value="${s.fontSize}" id="st-fs" style="width:100%;">
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <h3 class="sec-title">本地多字体库（出图可选，不影响全局）</h3>
+        <button class="btn soft" id="st-imp-font">+ 导入字体</button>
+      </div>
+      <div class="card">
+        <div class="fg">
+          <label class="fl">平时全局阅读字体</label>
+          <select class="fs" id="st-gf">
+            <option value="sys-sans" ${s.globalFontId==='sys-sans'?'selected':''}>系统默认黑体</option>
+            <option value="sys-serif" ${s.globalFontId==='sys-serif'?'selected':''}>宋体</option>
+            <option value="sys-kai" ${s.globalFontId==='sys-kai'?'selected':''}>楷体</option>
+            ${state.fontsMeta.map(f=>`<option value="${f.id}" ${s.globalFontId===f.id?'selected':''}>${escHtml(f.name)}</option>`).join('')}
+          </select>
+        </div>
+        ${state.fontsMeta.length ? state.fontsMeta.map(f=>`
+          <div class="list-row">
+            <div class="lr-main"><div class="lr-title" style="font-family:${getFontCss(f.id)}">${escHtml(f.name)}</div><div class="lr-sub">已存入本地库</div></div>
+            <button class="ds-del" data-df="${f.id}">${ICONS.x}</button>
+          </div>
+        `).join('') : '<div class="lr-sub">支持导入 .ttf / .otf 手写体或楷体。平时用黑体看账，导出便签长图时单独挑手写体。</div>'}
+      </div>
+
+      <div class="sec-head"><h3 class="sec-title">数据搬家（手机 ↔ 平板全量带图备份）</h3></div>
+      <div class="card">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" id="st-bk-exp">导出全量带图备份 (.json)</button>
+          <button class="btn" id="st-bk-imp">从备份恢复</button>
+        </div>
+      </div>
+    `, body => {
+      body.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{ s.theme=b.dataset.th; saveState(); applyThemeAppearance(); body.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('primary',x.dataset.th===s.theme)); });
+      document.getElementById('st-pc').onchange = e => { s.paperColor=e.target.value; saveState(); applyThemeAppearance(); };
+      document.getElementById('st-pp').onchange = e => { s.paperPattern=e.target.value; saveState(); render(); };
+      document.getElementById('st-fs').oninput = e => { s.fontSize=Number(e.target.value); document.getElementById('st-fsv').textContent=s.fontSize; saveState(); applyThemeAppearance(); };
+      document.getElementById('st-gf').onchange = e => { s.globalFontId=e.target.value; saveState(); applyThemeAppearance(); };
+
+      document.getElementById('st-imp-font').onclick = () => document.getElementById('f-font').click();
+      document.getElementById('f-font').onchange = async e => {
+        const file=e.target.files?.[0]; e.target.value=''; if(!file)return;
+        const defName = file.name.replace(/\.[^.]+$/, '');
+        openModal({
+          title:'给导入的字体命名', bodyHtml:`<input class="fi" id="m-fn-i" value="${escHtml(defName)}">`,
+          onOk: async () => {
+            const name=document.getElementById('m-fn-i').value.trim()||defName;
+            const buf=await file.arrayBuffer(), rec={id:'f_'+uid(), name, data:buf};
+            await idbPut('fonts', rec); await ensureFontFace(rec);
+            state.fontsMeta.push({id:rec.id, name}); saveState(); toast('字体已存入本地库'); openSettingsOverlay();
+          }
+        });
+      };
+      body.querySelectorAll('[data-df]').forEach(b=>b.onclick=async()=>{
+        const fid=b.dataset.df; await idbDelete('fonts',fid); state.fontsMeta=state.fontsMeta.filter(x=>x.id!==fid);
+        if(s.globalFontId===fid)s.globalFontId='sys-sans'; saveState(); applyThemeAppearance(); openSettingsOverlay();
+      });
+      document.getElementById('st-bk-exp').onclick = exportFullBackup;
+      document.getElementById('st-bk-imp').onclick = () => document.getElementById('f-backup').click();
+      document.getElementById('f-backup').onchange = importFullBackup;
+    });
+  }
+
+  /* ==================== AI 双轨整理与跨维分析 ==================== */
+  function buildIncrementalEntries(dates, forceAll=false) {
+    const out = [];
+    for (const ds of dates) {
+      const d = state.days[ds]; if (!d || !d.plainText?.trim()) continue;
+      const snap = d.organizedSnapshot || '';
+      if (!forceAll && snap) {
+        if (d.plainText === snap) continue;
+        if (d.plainText.startsWith(snap)) { const delta=d.plainText.slice(snap.length).trim(); if(delta)out.push({date:ds,text:delta,isDelta:true}); continue; }
+      }
+      out.push({ date:ds, text:d.plainText, isDelta:false });
+    }
+    return out;
+  }
+
+  function buildMiningPrompt(entries) {
+    const histClothes = getAllClothingTokens().slice(0, 30);
+    const tpl = `你是我个人手账的“结构化拆矿引擎”。请把我下面按日期记录的随手口述文字，拆解为严格标准的 JSON（只输出一个 \`\`\`json 代码块，不要其他解释）。
+核心规则：
+1. 只提取原文里真实发生过的内容，没提到的类别不要编造。
+2. 症状归一：如果写了“左腿不得劲”“腿酸”，保留细节在 title/summary，同时在 symptomTag 里归纳统一主词（如“腿疼”），方便跨天统计。
+3. 时间段抓取：尽量抓出事件/症状时段（清晨 / 上午 / 下午 / 晚上 / 睡前），没提留空 ""。
+4. 穿衣单品对齐：如果提到今天穿了什么，拆分成单品数组 outfitItems，尽量对齐我以往用过的衣物名称：[${histClothes.join('、') || '暂无历史参考'}]。
+5. 空瓶消耗与购入：如果提到“洗发水空瓶”“换新牙膏”，提取进 consumables；提到买了新衣服/鞋，提取进 purchases。
+6. 强提醒：出现“必须”“立刻”“受不了了今天要去”，在 todos 里设 urgent: true。
+
+JSON 格式如下：
+{
+  "days": [
+    {
+      "date": "YYYY-MM-DD",
+      "weather": { "tempMin": "", "tempMax": "", "sunTag": "有大太阳/多云温和/阴冷/刮风/下雨", "outfitItems": ["单品1","单品2"], "feel": "刚好/穿冷了/有点热" },
+      "items": [
+        {
+          "category": "health | diet | bill | event | other",
+          "symptomTag": "仅健康不适填统一症状词，其余留空",
+          "timeSlot": "清晨/上午/下午/晚上/睡前或空",
+          "title": "简短标题（如：吃煎饼果子 / 烧水 / 左膝酸疼）",
+          "summary": "细节补充",
+          "metricName": "排便/睡眠/玩手机/喝水等可画曲线指标，非指标留空",
+          "metricValue": null,
+          "metricUnit": "次/小时/ml",
+          "feeling": "顺畅/偏干/失眠等"
+        }
+      ],
+      "consumables": [ { "name": "洗发水", "qty": 1, "unit": "瓶", "note": "" } ],
+      "purchases": [ { "name": "米色卫衣", "kind": "衣服或鞋子或日用", "price": 199 } ],
+      "todos": [ { "text": "待办内容", "urgent": false, "rule": "daily或weekend或date", "targetDate": "" } ],
+      "gifts": [ { "contactName": "人名", "direction": "收或送", "event": "事由", "amount": 500, "method": "转账/红包/实物", "note": "" } ],
+      "bills": [ { "name": "项目", "amount": 100, "cycleDays": 30, "nextDueDate": "" } ],
+      "periods": [ { "startDate": "YYYY-MM-DD", "pain": "无/轻微/中度/剧烈", "note": "" } ]
+    }
+  ]
+}
+
+手账原文如下：
+`;
+    return tpl + entries.map(e=>`=== ${e.date}${e.isDelta?' (新增补充)':''} ===\n${e.text}`).join('\n\n');
+  }
+
+  function openAIWorkbench(mode, dates) {
+    if (route.view === 'day') saveCurrentEditor(route.date);
+    let forceAll = false;
+    const renderWB = body => {
+      const entries = mode==='paste' ? [] : buildIncrementalEntries(dates, forceAll);
+      const promptTxt = entries.length ? buildMiningPrompt(entries) : '';
+      body.innerHTML = `
+        <div class="sec-head">
+          <h3 class="sec-title">第一步：待整理手记 (${entries.length} 天)</h3>
+          <div class="sec-actions">
+            ${mode!=='paste'?`<label style="font-size:12px;color:var(--ink-2);"><input type="checkbox" id="wb-frc" ${forceAll?'checked':''}> 重整已锁日期</label>`:''}
+            <button class="btn soft" id="wb-cfg-api">配置直连 API</button>
+          </div>
+        </div>
+        ${entries.length ? `
+          <div class="card">
+            <div class="lr-sub" style="margin-bottom:8px;">已整理并手改过的日子自动跳过锁定，绝不重复或覆盖旧成果。</div>
+            <textarea class="fta" readonly style="font-size:12px;min-height:130px;">${escHtml(promptTxt)}</textarea>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <button class="btn" id="wb-cp">复制提示词去外部 AI</button>
+              <button class="btn primary" id="wb-api">用已配 API 一键整理</button>
+            </div>
+          </div>
+        ` : (mode!=='paste'?`<div class="card"><div class="lr-sub">所选日期已整理锁定（或为空白）。</div></div>`:'')}
+
+        <div class="sec-head"><h3 class="sec-title">第二步：粘贴 AI 返回结果，审阅并落格</h3></div>
+        <div class="card">
+          <textarea class="fta" id="wb-imp" placeholder="把外部 AI 输出的 JSON 粘贴到这里…"></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn primary" id="wb-parse">解析并预览落格</button>
+            <button class="btn" id="wb-clean-exp">导出已整理干净档案（供深度画图）</button>
+          </div>
+        </div>
+        <div id="wb-rev"></div>
+      `;
+      const frc=document.getElementById('wb-frc'); if(frc)frc.onchange=e=>{forceAll=e.target.checked;renderWB(body);};
+      document.getElementById('wb-cfg-api').onclick = openAPIConfigModal;
+      const cp=document.getElementById('wb-cp'); if(cp)cp.onclick=()=>navigator.clipboard?.writeText(promptTxt).then(()=>toast('已复制'));
+      const apiBtn=document.getElementById('wb-api');
+      if(apiBtn) apiBtn.onclick=async()=>{
+        if(!state.settings.apiKey)return openAPIConfigModal();
+        apiBtn.textContent='正在整理…'; apiBtn.disabled=true;
+        try { const reply=await callUserAI(promptTxt); document.getElementById('wb-imp').value=reply; parseReview(reply,entries); }
+        catch(err){ toast('失败：'+err.message); } finally{ apiBtn.textContent='用已配 API 一键整理'; apiBtn.disabled=false; }
+      };
+      document.getElementById('wb-parse').onclick = () => parseReview(document.getElementById('wb-imp').value, entries);
+      document.getElementById('wb-clean-exp').onclick = openCleanArchiveOverlay;
+    };
+
+    const parseReview = (raw, sourceEntries) => {
+      const box = document.getElementById('wb-rev');
+      const m = raw.match(/```json\s*([\s\S]*?)```/i) || raw.match(/(\{[\s\S]*\})/);
+      if (!m) return toast('未识别到有效 JSON 格式');
+      let data; try { data = JSON.parse(m[1]); } catch { return toast('JSON 语法解析失败'); }
+      const dayPacks = data.days || []; if (!dayPacks.length) return toast('里面没有日期数据');
+
+      box.innerHTML = `
+        <div class="sec-head"><h3 class="sec-title">归档前审阅 (${dayPacks.length} 天)</h3><button class="btn primary" id="wb-apply">确认全部落格</button></div>
+        <div class="card">
+          ${dayPacks.map(dp => `
+            <div class="list-row"><div class="lr-main">
+              <div class="lr-title">${escHtml(dp.date)}</div>
+              <div class="lr-sub">
+                ${dp.weather?.outfitItems?.length ? `穿衣:${dp.weather.outfitItems.join('+')}(${dp.weather.feel||''})<br>` : ''}
+                ${(dp.items||[]).map(i=>`· [${i.category}${i.timeSlot?'·'+i.timeSlot:''}] ${i.metricName?`${i.metricName}:${i.metricValue}${i.metricUnit||''}`:i.title}`).join('<br>')}
+                ${(dp.consumables||[]).map(c=>`<br>· [空瓶消耗] ${c.name} ×${c.qty}${c.unit||''}`).join('')}
+                ${(dp.purchases||[]).map(p=>`<br>· [购入] ${p.name} (${p.kind})`).join('')}
+                ${(dp.todos||[]).map(t=>`<br>· [待办${t.urgent?'·必须':''}] ${t.text}`).join('')}
+                ${(dp.gifts||[]).map(g=>`<br>· [人情] ${g.direction} ${g.contactName} ¥${g.amount||0}`).join('')}
+              </div>
+            </div></div>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('wb-apply').onclick = () => {
+        for (const dp of dayPacks) {
+          if (!dp.date) continue;
+          const d = ensureDay(dp.date);
+          if (dp.weather && (dp.weather.outfitItems?.length || dp.weather.tempMax!=='' || dp.weather.tempMin!=='')) {
+            const oItems = dp.weather.outfitItems?.length ? dp.weather.outfitItems : splitClothingItems(dp.weather.outfit);
+            d.weather = { ...(d.weather||{}), ...dp.weather, outfitItems: oItems, outfit: oItems.join(' + ') };
+          }
+          (dp.items||[]).forEach(it=>d.items.push({id:uid(),...it}));
+          (dp.consumables||[]).forEach(c=>state.consumables.push({id:uid(),date:dp.date,name:c.name,qty:Number(c.qty)||1,unit:c.unit||'瓶',note:c.note||''}));
+          (dp.purchases||[]).forEach(p=>state.wishes.push({id:uid(),date:dp.date,name:p.name,kind:p.kind||'其他',price:p.price||'',altNote:'',bought:true}));
+          (dp.todos||[]).forEach(t=>state.todos.push({id:uid(),text:t.text,rule:t.rule||'daily',targetDate:t.targetDate||dp.date,urgent:!!t.urgent,done:false,doneDate:'',createdDate:dp.date}));
+          (dp.gifts||[]).forEach(g=>state.gifts.push({id:uid(),date:dp.date,...g}));
+          (dp.bills||[]).forEach(b=>state.bills.push({id:uid(),lastPaidDate:dp.date,valueTag:'常用',...b}));
+          (dp.periods||[]).forEach(p=>state.periods.push({id:uid(),startDate:p.startDate||dp.date,pain:p.pain||'无',note:p.note||''}));
+          d.organizedSnapshot = d.plainText || d.organizedSnapshot;
+        }
+        sourceEntries.forEach(se => { const d=ensureDay(se.date); d.organizedSnapshot=d.plainText; });
+        saveState(); closeOverlay(); toast('归档成功！原始手记已折叠收纳'); render();
+      };
+    };
+    openOverlay('AI 整理工作台', '', '', renderWB);
+  }
+
+  function openAPIConfigModal() {
+    const s = state.settings;
+    openModal({
+      title:'配置直连大模型 API',
+      bodyHtml:`
+        <div class="fg"><label class="fl">API 地址（兼容 OpenAI 格式）</label><input class="fi" id="m-aurl" value="${escHtml(s.apiUrl)}"></div>
+        <div class="fg"><label class="fl">API Key</label><input class="fi" type="password" id="m-akey" value="${escHtml(s.apiKey)}"></div>
+        <div class="fg"><label class="fl">模型名</label><input class="fi" id="m-amod" value="${escHtml(s.apiModel)}"></div>
+      `,
+      onOk:()=>{ s.apiUrl=document.getElementById('m-aurl').value.trim(); s.apiKey=document.getElementById('m-akey').value.trim(); s.apiModel=document.getElementById('m-amod').value.trim(); saveState(); toast('API 设置已保存'); }
+    });
+  }
+
+  function openPeriodAnalysis(title, dates, onSave) {
+    const unorg = buildIncrementalEntries(dates, false);
+    const lines = [];
+    dates.forEach(ds => {
+      const d = state.days[ds]; if (!d) return;
+      const segs = [];
+      if (d.weather && (d.weather.outfit||d.weather.outfitItems?.length||d.weather.tempMax!=='')) {
+        const ot = d.weather.outfitItems?.length ? d.weather.outfitItems.join('+') : d.weather.outfit;
+        segs.push(`温:${d.weather.tempMin}~${d.weather.tempMax}℃(${d.weather.sunTag||''}) 穿:${ot||''}(${d.weather.feel||''})`);
+      }
+      (d.items||[]).forEach(it => segs.push(it.metricName ? `${it.metricName}:${it.metricValue}${it.metricUnit||''}[${it.timeSlot||''},${it.feeling||''}]` : `[${it.category}${it.symptomTag?'·'+it.symptomTag:''}]${it.title}(${it.timeSlot||''}):${it.summary||''}`));
+      state.gifts.filter(g=>g.date===ds).forEach(g=>segs.push(`人情:${g.direction}${g.contactName}¥${g.amount||0}`));
+      state.consumables.filter(c=>c.date===ds).forEach(c=>segs.push(`消耗:${c.name}×${c.qty}${c.unit||''}`));
+      if (segs.length) lines.push(`${ds} | ` + segs.join(' ; '));
+    });
+    const baseText = lines.join('\n') || '该周期内暂无已整理的档案条目。';
+    const analysisPrompt = `请作为我的个人生活与健康数据分析师，对以下【${title}】的多维结构化记录做深度交叉归因分析（不要逐天复述流水账）：
+1. 找出病因与身体周期规律（例如不适症状与睡眠时长、排便、饮食、温度冷暖、生理期之间的前后关联）；
+2. 总结高发症状的出现时段与趋势变化；
+3. 提炼穿衣实需、物品消耗与人情消费上的精简改进建议。
+
+档案数据如下：
+${baseText}`;
+
+    openOverlay(title, `<button class="btn primary" id="pa-save">保存总结</button>`, `
+      ${unorg.length?`<div class="radar-strip" style="margin-bottom:14px;"><div class="radar-row"><span class="radar-badge">提醒</span><span>这段时间内还有 <b>${unorg.length}</b> 天写了文字但未做第一步整理，建议先补整理后再分析。</span></div></div>`:''}
+      <div class="fg">
+        <label class="fl">结构化多维档案底座</label>
+        <textarea class="fta" readonly style="min-height:130px;font-size:12px;">${escHtml(baseText)}</textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn" id="pa-cp">复制“跨维分析提示词”给外部 AI</button>
+          <button class="btn primary" id="pa-api">用已配 API 生成洞察</button>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">最终周期总结</label><textarea class="fta" id="pa-res" style="min-height:160px;"></textarea></div>
+    `, () => {
+      document.getElementById('pa-cp').onclick = () => navigator.clipboard?.writeText(analysisPrompt).then(()=>toast('已复制'));
+      document.getElementById('pa-api').onclick = async () => {
+        if(!state.settings.apiKey)return openAPIConfigModal();
+        const b=document.getElementById('pa-api'); b.textContent='分析中…'; b.disabled=true;
+        try { document.getElementById('pa-res').value=await callUserAI(analysisPrompt); }
+        catch(err){ toast('失败：'+err.message); } finally{ b.textContent='用已配 API 生成洞察'; b.disabled=false; }
+      };
+      document.getElementById('pa-save').onclick = () => { onSave(document.getElementById('pa-res').value); closeOverlay(); toast('总结已保存'); };
+    });
+  }
+
+  function openCleanArchiveOverlay() {
+    const out = [];
+    Object.keys(state.days).sort().forEach(ds => {
+      const d = state.days[ds]; if(!d.items?.length && !d.weather) return;
+      const segs = [];
+      if (d.weather) segs.push(`天气:${d.weather.tempMin}~${d.weather.tempMax}℃ ${d.weather.sunTag||''} 穿衣:${(d.weather.outfitItems||[]).join('+')||d.weather.outfit||''}(${d.weather.feel||''})`);
+      (d.items||[]).forEach(it => segs.push(it.metricName ? `${it.metricName}:${it.metricValue}${it.metricUnit||''}(${it.feeling||''})` : `[${it.category}]${it.title||''}:${it.summary||''}`));
+      out.push(`${ds} | ` + segs.join(' ; '));
+    });
+    const txt = out.join('\n') || '暂无已整理的档案记录。';
+    openOverlay('导出已整理干净档案', `<button class="btn primary" id="ca-cp">复制全部</button>`, `
+      <p class="lr-sub" style="margin:0 0 10px;">无废话结构化档案，适合直接丢给外部 AI 做高级图表或跨年对比。</p>
+      <textarea class="fta" readonly style="min-height:60vh;font-size:12px;">${escHtml(txt)}</textarea>
+    `, () => { document.getElementById('ca-cp').onclick=()=>navigator.clipboard?.writeText(txt).then(()=>toast('已复制')); });
+  }
+
+  async function callUserAI(promptText) {
+    const res = await fetch(state.settings.apiUrl, {
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.settings.apiKey},
+      body: JSON.stringify({ model:state.settings.apiModel||'deepseek-chat', messages:[{role:'user',content:promptText}], temperature:0.3 })
+    });
+    if (!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content || '';
+  }
+
+  /* ==================== 全屏便签长图预览台 ==================== */
+  function openPosterStudio(ds) {
+    saveCurrentEditor(ds);
+    const d = ensureDay(ds);
+    const cfg = {
+      fontId: state.settings.globalFontId || 'sys-sans',
+      paperColor: d.paperColor || state.settings.paperColor || 'white',
+      paperPattern: d.paperPattern || state.settings.paperPattern || 'dots',
+      showDate: true, showWeather: !!d.weather, showImages: true, showExportDate: false
+    };
+    openOverlay('导出便签长图', `<button class="btn primary" id="ps-dl">保存长图</button>`, `
+      <div class="poster-wrap"><img id="ps-img" alt="长图预览"></div>
+      <div class="fg">
+        <label class="fl">出图专用字体（完全不影响平时阅读字体）</label>
+        <select class="fs" id="ps-ft">
+          <option value="sys-sans">系统默认黑体</option><option value="sys-serif">宋体</option><option value="sys-kai">楷体</option>
+          ${state.fontsMeta.map(f=>`<option value="${f.id}">${escHtml(f.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="fg">
+        <label class="fl">出图纸底与纹理</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${[['white','纯白'],['mist','柔雾'],['ivory','暖米'],['sky','淡蓝']].map(([k,n])=>`<button class="btn ${cfg.paperColor===k?'primary':''}" data-ppc="${k}">${n}</button>`).join('')}
+          ${[['blank','空白'],['lined','横线'],['dots','点阵']].map(([k,n])=>`<button class="btn ${cfg.paperPattern===k?'primary':''}" data-ppp="${k}">${n}</button>`).join('')}
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">长图内容开关</label>
+        <div class="card" style="display:flex;flex-direction:column;gap:9px;font-size:14px;">
+          <label><input type="checkbox" id="ps-sd" checked> 印上日记所在日期（${ds}）</label>
+          <label><input type="checkbox" id="ps-sw" ${d.weather?'checked':''}> 印上那天温度与穿衣体感</label>
+          <label><input type="checkbox" id="ps-si" checked> 附带日记里的照片</label>
+          <label><input type="checkbox" id="ps-se"> 底部加印出图制作日期（制作于 ${todayStr()}）</label>
+        </div>
+      </div>
+    `, body => {
+      document.getElementById('ps-ft').value = cfg.fontId;
+      let curUrl = '';
+      const redraw = async () => { curUrl = await drawPosterCanvas(ds, cfg); document.getElementById('ps-img').src = curUrl; };
+      document.getElementById('ps-ft').onchange = e => { cfg.fontId=e.target.value; redraw(); };
+      body.querySelectorAll('[data-ppc]').forEach(b=>b.onclick=()=>{ cfg.paperColor=b.dataset.ppc; body.querySelectorAll('[data-ppc]').forEach(x=>x.classList.toggle('primary',x.dataset.ppc===cfg.paperColor)); redraw(); });
+      body.querySelectorAll('[data-ppp]').forEach(b=>b.onclick=()=>{ cfg.paperPattern=b.dataset.ppp; body.querySelectorAll('[data-ppp]').forEach(x=>x.classList.toggle('primary',x.dataset.ppp===cfg.paperPattern)); redraw(); });
+      document.getElementById('ps-sd').onchange=e=>{cfg.showDate=e.target.checked;redraw();};
+      document.getElementById('ps-sw').onchange=e=>{cfg.showWeather=e.target.checked;redraw();};
+      document.getElementById('ps-si').onchange=e=>{cfg.showImages=e.target.checked;redraw();};
+      document.getElementById('ps-se').onchange=e=>{cfg.showExportDate=e.target.checked;redraw();};
+      document.getElementById('ps-dl').onclick=()=>{ if(!curUrl)return; const a=document.createElement('a'); a.href=curUrl; a.download=`手账便签_${ds}.png`; a.click(); toast('长图已保存'); };
+      redraw();
+    });
+  }
+
+  async function drawPosterCanvas(ds, cfg) {
+    const d = ensureDay(ds), bgMap={white:'#FFFFFF',mist:'#F9FAFC',ivory:'#FCFBF7',sky:'#F5F8FC'};
+    const W=750, padX=56, cW=W-padX*2, fontFamily=getFontCss(cfg.fontId), accent=getAccentHex();
+    const pDiv=document.createElement('div'); pDiv.innerHTML=d.html||'';
+    const blocks=[]; const loadIm=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u;});
+    const walk=async parent=>{
+      for(const n of Array.from(parent.childNodes)){
+        if(n.nodeType===3){ if(n.textContent.trim())blocks.push({type:'p',text:n.textContent}); }
+        else if(n.nodeType===1){
+          const t=n.tagName;
+          if(t==='H1')blocks.push({type:'h1',text:n.innerText||n.textContent});
+          else if(t==='H2')blocks.push({type:'h2',text:n.innerText||n.textContent});
+          else if(t==='BLOCKQUOTE')blocks.push({type:'quote',text:n.innerText||n.textContent});
+          else if(t==='HR')blocks.push({type:'hr'});
+          else if(n.classList.contains('gn-todo-row'))blocks.push({type:'todo',done:n.dataset.done==='1',text:n.querySelector('.gn-todo-text')?.textContent||''});
+          else if(n.classList.contains('gn-img-wrap')){
+            if(cfg.showImages&&n.dataset.imgId){ const u=await getImageUrl(n.dataset.imgId); if(u){const im=await loadIm(u);if(im)blocks.push({type:'img',img:im});} }
+          } else if(n.querySelector?.('.gn-img-wrap,.gn-todo-row,h1,h2,blockquote,hr')) await walk(n);
+          else { const tx=n.innerText!==undefined?n.innerText:n.textContent; if(tx!==undefined)blocks.push({type:'p',text:tx}); }
+        }
+      }
+    };
+    await walk(pDiv);
+    if(!blocks.length && d.items?.length) d.items.forEach(it=>blocks.push({type:'p',text:it.metricName?`${it.metricName}：${it.metricValue}${it.metricUnit||''} ${it.feeling||''}`:`${it.title||''} ${it.summary||''}`}));
+    if(!blocks.length) blocks.push({type:'p',text:'（空白便签）'});
+
+    const mCtx=document.createElement('canvas').getContext('2d');
+    const wrap=(text,fStr,maxW)=>{
+      mCtx.font=fStr; const out=[];
+      for(const para of String(text).split('\n')){
+        if(!para){out.push('');continue;} let ln='';
+        for(const ch of para){ if(mCtx.measureText(ln+ch).width>maxW&&ln){out.push(ln);ln=ch;}else ln+=ch; }
+        if(ln)out.push(ln);
+      } return out;
+    };
+    let curY=58;
+    if(cfg.showDate)curY+=66;
+    if(cfg.showWeather&&d.weather)curY+=36;
+    if(cfg.showDate||(cfg.showWeather&&d.weather))curY+=22;
+    const layout=[];
+    for(const b of blocks){
+      if(b.type==='hr'){layout.push({...b,y:curY+12});curY+=26;}
+      else if(b.type==='img'){const r=Math.min(1,cW/b.img.width),iw=b.img.width*r,ih=Math.min(680,b.img.height*r);layout.push({...b,y:curY+10,w:iw,h:ih});curY+=ih+26;}
+      else{
+        const fSize=b.type==='h1'?36:(b.type==='h2'?30:25), wt=(b.type==='h1'||b.type==='h2')?'700 ':'', fStr=`${wt}${fSize}px ${fontFamily}`, lh=Math.round(fSize*1.65);
+        const mW=b.type==='quote'?cW-28:(b.type==='todo'?cW-36:cW), lines=wrap(b.text,fStr,mW);
+        layout.push({...b,fStr,fSize,lh,lines,y:curY}); curY+=Math.max(lh,lines.length*lh)+(b.type==='h1'?14:10);
+      }
+    }
+    if(cfg.showExportDate)curY+=40;
+    const H=Math.max(460,curY+56), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const ctx=cv.getContext('2d'); ctx.fillStyle=bgMap[cfg.paperColor]||'#FFFFFF'; ctx.fillRect(0,0,W,H);
+    if(cfg.paperPattern==='lined'){ ctx.strokeStyle='rgba(28,29,33,0.06)';ctx.lineWidth=1;for(let y=44;y<H;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();} }
+    else if(cfg.paperPattern==='dots'){ ctx.fillStyle='rgba(28,29,33,0.16)';for(let y=32;y<H;y+=32)for(let x=32;x<W;x+=32){ctx.beginPath();ctx.arc(x,y,1.4,0,Math.PI*2);ctx.fill();} }
+    let dy=58;
+    if(cfg.showDate){
+      const [yy,mm,dd]=ds.split('-'); ctx.fillStyle='#1C1D21';ctx.font=`700 44px ${fontFamily}`;ctx.fillText(`${Number(dd)}`,padX,dy+34);
+      const nw=ctx.measureText(`${Number(dd)}`).width; ctx.fillStyle='#5A5E6A';ctx.font=`22px ${fontFamily}`;ctx.fillText(`${yy}年${Number(mm)}月 · ${getWeekdayCN(ds)}`,padX+nw+16,dy+32); dy+=64;
+    }
+    if(cfg.showWeather&&d.weather){
+      const w=d.weather, ot=(w.outfitItems||[]).join('+')||w.outfit||'';
+      ctx.fillStyle='#5A5E6A';ctx.font=`21px ${fontFamily}`;ctx.fillText(`${w.tempMin??'?'}~${w.tempMax??'?'}℃ ${w.sunTag||''}${ot?' · '+ot:''}${w.feel?' ('+w.feel+')':''}`,padX,dy+18); dy+=36;
+    }
+    if(cfg.showDate||(cfg.showWeather&&d.weather)){ ctx.strokeStyle='rgba(28,29,33,0.12)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padX,dy+4);ctx.lineTo(W-padX,dy+4);ctx.stroke(); }
+    for(const lb of layout){
+      if(lb.type==='hr'){ctx.strokeStyle='rgba(28,29,33,0.16)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padX,lb.y);ctx.lineTo(W-padX,lb.y);ctx.stroke();}
+      else if(lb.type==='img')ctx.drawImage(lb.img,padX,lb.y,lb.w,lb.h);
+      else if(lb.type==='quote'){
+        const bh=lb.lines.length*lb.lh+8;ctx.fillStyle=accent+'14';ctx.fillRect(padX,lb.y,cW,bh);ctx.fillStyle=accent;ctx.fillRect(padX,lb.y,4,bh);
+        ctx.fillStyle='#5A5E6A';ctx.font=lb.fStr;lb.lines.forEach((ln,i)=>ctx.fillText(ln,padX+18,lb.y+lb.fSize+4+i*lb.lh));
+      } else if(lb.type==='todo'){
+        ctx.strokeStyle='#9AA0AE';ctx.lineWidth=2;ctx.strokeRect(padX,lb.y+8,22,22);
+        if(lb.done){ctx.fillStyle=accent;ctx.fillRect(padX,lb.y+8,22,22);ctx.fillStyle='#FFF';ctx.font='bold 17px sans-serif';ctx.fillText('✓',padX+4,lb.y+25);}
+        ctx.fillStyle=lb.done?'#9AA0AE':'#1C1D21';ctx.font=lb.fStr;lb.lines.forEach((ln,i)=>ctx.fillText(ln,padX+34,lb.y+lb.fSize+4+i*lb.lh));
+      } else{ ctx.fillStyle=lb.type==='h2'?accent:'#1C1D21';ctx.font=lb.fStr;lb.lines.forEach((ln,i)=>ctx.fillText(ln,padX,lb.y+lb.fSize+i*lb.lh)); }
+    }
+    if(cfg.showExportDate){ ctx.fillStyle='#9AA0AE';ctx.font=`18px ${fontFamily}`;const ft=`制作于 ${todayStr()}`;ctx.fillText(ft,W-padX-ctx.measureText(ft).width,H-24); }
+    return cv.toDataURL('image/png');
+  }
+
+  /* ==================== 带图全量 JSON 备份 ==================== */
+  async function exportFullBackup() {
+    toast('正在打包文字与照片…');
+    const imgs = await idbGetAll('images'), encoded = [];
+    for (const im of imgs) {
+      const b64 = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(im.blob); });
+      encoded.push({ id:im.id, createdAt:im.createdAt, dataUrl:b64 });
+    }
+    const blob = new Blob([JSON.stringify({ version:3, state, images:encoded })], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `个人手账带图备份_${todayStr()}.json`; a.click();
+    toast('备份已导出');
+  }
+  async function importFullBackup(e) {
+    const file=e.target.files?.[0]; e.target.value=''; if(!file)return;
+    try {
+      const data = JSON.parse(await file.text()); if (!data.state?.days) return toast('无效的备份文件');
+      openModal({
+        title:'确认从备份恢复？', bodyHtml:`<div class="lr-sub">导入后将覆盖当前设备上的现有手账内容。</div>`,
+        onOk: async () => {
+          state = { ...defaultState(), ...data.state }; saveState();
+          if (Array.isArray(data.images)) {
+            for (const im of data.images) { const blob=await(await fetch(im.dataUrl)).blob(); await idbPut('images',{id:im.id,blob,createdAt:im.createdAt||Date.now()}); }
+          }
+          imgUrlCache.clear(); closeOverlay(); toast('恢复成功'); render();
+        }
+      });
+    } catch { toast('备份文件读取失败'); }
+  }
+
+  async function init() {
+    await openIDB();
+    await loadAllCustomFonts();
+    document.getElementById('btn-settings').onclick = openSettingsOverlay;
+    document.getElementById('btn-archive').onclick = () => navigate(route.view==='archive' ? 'day' : 'archive');
+    document.getElementById('btn-ai-top').onclick = () => openAIWorkbench('range', [route.date]);
+    document.getElementById('btn-poster-top').onclick = () => openPosterStudio(route.date);
+    document.querySelectorAll('#seg-scale .seg-btn').forEach(b => b.onclick = () => navigate(b.dataset.v));
+    setupFloatingDock();
+    setupSwipeNav();
+    render();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
